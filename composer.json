@@ -1,0 +1,9 @@
+{
+  "name": "pagecarton/ai-theme-engine",
+  "description": "Structured AI-assisted theme authoring and deterministic PageCarton compilation.",
+  "type": "library",
+  "license": "MIT",
+  "require": { "php": ">=8.1" },
+  "autoload": { "psr-4": { "PageCarton\\": "src/" } },
+  "scripts": { "test": "php tests/run.php", "example": "php examples/phase1.php" }
+}

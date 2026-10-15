@@ -1,0 +1,1 @@
+{"authoritative":true,"stops_pipeline":true,"reject":["unknown widgets","unknown parameters","unknown variables","unsafe paths","PHP","invalid post types","variables outside widgets"]}
