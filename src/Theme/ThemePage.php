@@ -9,9 +9,13 @@ use InvalidArgumentException;
 class ThemePage
 {
     public string $id;
+
     public string $path;
+
     public string $title;
+
     public string $description;
+
     public array $settings;
 
     /** @var ThemeComponent[] */
@@ -23,7 +27,7 @@ class ThemePage
         string $title,
         array $sections = [],
         string $description = '',
-        array $settings = []
+        array $settings = [],
     ) {
         if ($id === '') {
             throw new InvalidArgumentException('Page ID cannot be empty.');
@@ -56,7 +60,7 @@ class ThemePage
             (string) ($data['title'] ?? ''),
             $sections,
             (string) ($data['description'] ?? ''),
-            $data['settings'] ?? []
+            $data['settings'] ?? [],
         );
     }
 
@@ -69,8 +73,8 @@ class ThemePage
             'description' => $this->description,
             'settings' => $this->settings,
             'sections' => array_map(
-                static fn (ThemeComponent $component) => $component->toArray(),
-                $this->sections
+                static fn(ThemeComponent $component) => $component->toArray(),
+                $this->sections,
             ),
         ];
     }

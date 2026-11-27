@@ -9,25 +9,28 @@ use InvalidArgumentException;
 class ThemeOperation
 {
     public string $op;
+
     public string $target;
+
     public mixed $value;
+
     public ?string $after;
 
     public function __construct(
         string $op,
         string $target,
         mixed $value = null,
-        ?string $after = null
+        ?string $after = null,
     ) {
         if ($op === '') {
             throw new InvalidArgumentException(
-                'Operation type cannot be empty.'
+                'Operation type cannot be empty.',
             );
         }
 
         if ($target === '') {
             throw new InvalidArgumentException(
-                'Operation target cannot be empty.'
+                'Operation target cannot be empty.',
             );
         }
 
@@ -43,7 +46,7 @@ class ThemeOperation
             (string) ($data['op'] ?? ''),
             (string) ($data['target'] ?? ''),
             $data['value'] ?? null,
-            isset($data['after']) ? (string) $data['after'] : null
+            isset($data['after']) ? (string) $data['after'] : null,
         );
     }
 
@@ -54,6 +57,6 @@ class ThemeOperation
             'target' => $this->target,
             'value' => $this->value,
             'after' => $this->after,
-        ], static fn ($value) => $value !== null);
+        ], static fn($value) => $value !== null);
     }
 }

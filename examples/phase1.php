@@ -75,7 +75,7 @@ $theme = ThemeState::fromArray([
 */
 
 echo PHP_EOL;
-echo "===== ORIGINAL THEME =====" . PHP_EOL;
+echo '===== ORIGINAL THEME =====' . PHP_EOL;
 echo PHP_EOL;
 
 echo $theme->toJson();
@@ -97,7 +97,7 @@ $operationApplier->apply(
         'op' => 'replace',
         'target' => 'home.hero_01.props.heading',
         'value' => 'Building Safer Digital Businesses',
-    ]
+    ],
 );
 
 /*
@@ -125,7 +125,7 @@ $operationApplier->apply(
                 ],
             ],
         ],
-    ]
+    ],
 );
 
 /*
@@ -134,7 +134,7 @@ $operationApplier->apply(
 |--------------------------------------------------------------------------
 */
 
-echo "===== MODIFIED THEME =====" . PHP_EOL;
+echo '===== MODIFIED THEME =====' . PHP_EOL;
 echo PHP_EOL;
 
 echo $theme->toJson();
@@ -152,7 +152,7 @@ $renderer = new ExportRenderer();
 
 $files = $renderer->render($theme);
 
-echo "===== GENERATED FILES =====" . PHP_EOL;
+echo '===== GENERATED FILES =====' . PHP_EOL;
 echo PHP_EOL;
 
 foreach ($files as $filename => $content) {

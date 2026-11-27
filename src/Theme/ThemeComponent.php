@@ -9,10 +9,15 @@ use InvalidArgumentException;
 class ThemeComponent
 {
     public string $id;
+
     public string $type;
+
     public array $props;
+
     public array $children;
+
     public ?string $variant;
+
     public ?string $contentRef;
 
     public function __construct(
@@ -21,7 +26,7 @@ class ThemeComponent
         array $props = [],
         array $children = [],
         ?string $variant = null,
-        ?string $contentRef = null
+        ?string $contentRef = null,
     ) {
         if ($id === '') {
             throw new InvalidArgumentException('Component ID cannot be empty.');
@@ -47,7 +52,7 @@ class ThemeComponent
             $data['props'] ?? [],
             $data['children'] ?? [],
             isset($data['variant']) ? (string) $data['variant'] : null,
-            isset($data['contentRef']) ? (string) $data['contentRef'] : null
+            isset($data['contentRef']) ? (string) $data['contentRef'] : null,
         );
     }
 
@@ -60,6 +65,6 @@ class ThemeComponent
             'children' => $this->children,
             'variant' => $this->variant,
             'contentRef' => $this->contentRef,
-        ], static fn ($value) => $value !== null && $value !== []);
+        ], static fn($value) => $value !== null && $value !== []);
     }
 }

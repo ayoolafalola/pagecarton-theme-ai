@@ -1,12 +1,14 @@
 <?php
+
 declare(strict_types=1);
+
 namespace PageCarton\Renderer;
 
 final class InteractiveScriptRenderer
 {
- public function render():string
- {
-  return <<<'JS'
+    public function render(): string
+    {
+        return <<<'JS'
 document.addEventListener('DOMContentLoaded',()=>{
  document.querySelectorAll('[data-pc-interactive]').forEach(root=>{
   if(root.dataset.pcReady==='1')return;root.dataset.pcReady='1';
@@ -24,5 +26,5 @@ document.addEventListener('DOMContentLoaded',()=>{
  });
 });
 JS;
- }
+    }
 }

@@ -1,6 +1,24 @@
 #!/usr/bin/env php
 <?php
+
 declare(strict_types=1);
-require dirname(__DIR__).'/bootstrap.php';
+require dirname(__DIR__) . '/bootstrap.php';
 use PageCarton\PageCarton\Installation\InstallationVerifier;
-$archive=$argv[1]??'';$baseUrl=$argv[2]??null;if($archive===''||!is_file($archive)){fwrite(STDERR,"Usage: bin/pagecarton-verify <theme.zip> [pagecarton-base-url]\n");exit(2);}$verifier=new InstallationVerifier();$archiveReport=$verifier->verifyArchive($archive);$output=['archive'=>$archiveReport->toArray()];$passed=$archiveReport->passed();if($baseUrl!==null){$installation=$verifier->verifyInstallation($baseUrl);$output['installation']=$installation->toArray();$passed=$passed&&$installation->passed();}echo json_encode($output,JSON_PRETTY_PRINT|JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR)."\n";exit($passed?0:1);
+
+$archive = $argv[1] ?? '';
+$baseUrl = $argv[2] ?? null;
+if ($archive === '' || !is_file($archive)) {
+    fwrite(STDERR, "Usage: bin/pagecarton-verify <theme.zip> [pagecarton-base-url]\n");
+    exit(2);
+}
+$verifier = new InstallationVerifier();
+$archiveReport = $verifier->verifyArchive($archive);
+$output = ['archive' => $archiveReport->toArray()];
+$passed = $archiveReport->passed();
+if ($baseUrl !== null) {
+    $installation = $verifier->verifyInstallation($baseUrl);
+    $output['installation'] = $installation->toArray();
+    $passed = $passed && $installation->passed();
+}
+echo json_encode($output, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) . "\n";
+exit($passed ? 0 : 1);

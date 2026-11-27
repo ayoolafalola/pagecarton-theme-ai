@@ -9,11 +9,17 @@ use InvalidArgumentException;
 class ThemeState
 {
     public array $theme;
+
     public array $site;
+
     public array $settings;
+
     public array $design;
+
     public array $navigation;
+
     public array $assets;
+
     public array $content;
 
     /** @var ThemePage[] */
@@ -27,7 +33,7 @@ class ThemeState
         array $navigation = [],
         array $assets = [],
         array $content = [],
-        array $pages = []
+        array $pages = [],
     ) {
         $this->theme = $theme;
         $this->site = $site;
@@ -43,7 +49,7 @@ class ThemeState
     {
         if (!isset($data['theme'])) {
             throw new InvalidArgumentException(
-                'ThemeState must contain a theme definition.'
+                'ThemeState must contain a theme definition.',
             );
         }
 
@@ -66,7 +72,7 @@ class ThemeState
             $data['navigation'] ?? [],
             $data['assets'] ?? [],
             $data['content'] ?? [],
-            $pages
+            $pages,
         );
     }
 
@@ -81,8 +87,8 @@ class ThemeState
             'assets' => $this->assets,
             'content' => $this->content,
             'pages' => array_map(
-                static fn (ThemePage $page) => $page->toArray(),
-                $this->pages
+                static fn(ThemePage $page) => $page->toArray(),
+                $this->pages,
             ),
         ];
     }
@@ -98,7 +104,7 @@ class ThemeState
 
         if ($json === false) {
             throw new \RuntimeException(
-                'Unable to encode ThemeState as JSON: ' . json_last_error_msg()
+                'Unable to encode ThemeState as JSON: ' . json_last_error_msg(),
             );
         }
 
@@ -118,7 +124,7 @@ class ThemeState
 
     public function findComponent(
         string $pageId,
-        string $componentId
+        string $componentId,
     ): ?ThemeComponent {
         $page = $this->findPage($pageId);
 
