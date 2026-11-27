@@ -19,6 +19,10 @@ abstract class AbstractComponent implements ComponentInterface
         $id=str_starts_with($reference,'asset:')?substr($reference,6):$reference;$asset=$theme->assets[$id]??null;if(!is_array($asset))return $reference;if($editor&&is_file((string)($asset['storage_path']??''))){$mime=(string)($asset['mime_type']??'application/octet-stream');return 'data:'.$mime.';base64,'.base64_encode((string)file_get_contents($asset['storage_path']));}return (string)($asset['src']??'');
     }
     protected function icon(mixed $name):string{$icons=['star'=>'★','check'=>'✓','bolt'=>'⚡','heart'=>'♥','arrow'=>'→','shield'=>'◆'];$key=(string)$name;return isset($icons[$key])?'<span class="pc-section-icon" aria-hidden="true">'.$icons[$key].'</span>':'';}
+    protected function interactive(string $display,string $track,array $props=[]):string
+    {
+        if(!in_array($display,['carousel','slideshow'],true))return $track;$autoplay=!array_key_exists('autoplay',$props)||!empty($props['autoplay']);$interval=max(2000,(int)($props['interval']??5000));return '<div class="pc-interactive" data-pc-interactive="'.$display.'" data-pc-autoplay="'.($autoplay?'true':'false').'" data-pc-interval="'.$interval.'" tabindex="0"><div class="pc-slider-controls"><button type="button" data-pc-previous aria-label="Previous">←</button><button type="button" data-pc-next aria-label="Next">→</button></div>'.$track.'<div class="pc-slider-dots" data-pc-dots></div></div>';
+    }
     protected function section(ThemeComponent $c, string $body, bool $editor, ?ThemeState $theme = null): string
     {
         $variant = $c->variant ? ' pc-' . $this->e($c->variant) : '';

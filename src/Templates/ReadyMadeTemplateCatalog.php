@@ -36,7 +36,7 @@ final class ReadyMadeTemplateCatalog
             ['primary'=>'#2563eb','secondary'=>'#0f172a','background'=>'#ffffff','surface'=>'#eff6ff','text'=>'#172033','muted'=>'#64748b'],
             'Inter','Inter',12,
             ['heading'=>'Better products for everyday life','description'=>'Discover reliable favourites, new arrivals and useful essentials selected for modern living.','button'=>['text'=>'Shop the collection','url'=>'/shop']],
-            ['heading'=>'Why customers choose us','content'=>'Thoughtfully selected products, transparent pricing, secure checkout and helpful support—from browsing to delivery.'],
+            ['heading'=>'Why customers choose us','content'=>'Thoughtfully selected products, transparent pricing, secure checkout and helpful support—from browsing to delivery.'],'carousel-peek',
             '.pc-product-card{transition:transform .2s,box-shadow .2s}.pc-product-card:hover{transform:translateY(-6px);box-shadow:0 24px 60px #0f172a1a}.pc-header{box-shadow:0 8px 30px #0f172a0a}'
         );
     }
@@ -48,7 +48,7 @@ final class ReadyMadeTemplateCatalog
             ['primary'=>'#a16207','secondary'=>'#292524','background'=>'#fffdf8','surface'=>'#f5efe3','text'=>'#292524','muted'=>'#78716c'],
             'Georgia','Inter',0,
             ['heading'=>'Timeless pieces, thoughtfully chosen','description'=>'Explore a refined edit of distinctive essentials designed to be loved beyond the season.','button'=>['text'=>'Discover the edit','url'=>'/shop']],
-            ['heading'=>'The art of thoughtful selection','content'=>'We favour enduring design, considered materials and pieces with a story. Every collection is chosen to feel personal and lasting.'],
+            ['heading'=>'The art of thoughtful selection','content'=>'We favour enduring design, considered materials and pieces with a story. Every collection is chosen to feel personal and lasting.'],'slideshow-cinematic',
             '.pc-hero{min-height:82vh}.pc-hero-content{max-width:720px}.pc-card{border-radius:0;box-shadow:none;border-color:#a1620730}.pc-product-card .pc-card-image{border-radius:0}.pc-header nav a{font-family:Georgia,serif;font-weight:400}.pc-section{letter-spacing:.01em}'
         );
     }
@@ -60,12 +60,12 @@ final class ReadyMadeTemplateCatalog
             ['primary'=>'#e11d48','secondary'=>'#18181b','background'=>'#ffffff','surface'=>'#fff1f2','text'=>'#18181b','muted'=>'#71717a'],
             'Poppins','Inter',24,
             ['heading'=>'The products everyone is talking about','description'=>'Shop trending picks, limited drops and serious value before they are gone.','button'=>['text'=>'Shop what is hot','url'=>'/shop']],
-            ['heading'=>'Built for fast, confident shopping','content'=>'Clear product choices, up-front pricing, secure checkout and customer support when you need it.'],
+            ['heading'=>'Built for fast, confident shopping','content'=>'Clear product choices, up-front pricing, secure checkout and customer support when you need it.'],'carousel-coverflow',
             '.pc-hero{background:linear-gradient(125deg,#18181b 0 48%,#e11d48 48% 100%);color:#fff}.pc-hero p{color:#ffe4e6}.pc-button{text-transform:uppercase;letter-spacing:.05em}.pc-card{border:2px solid #18181b;box-shadow:8px 8px 0 #18181b}.pc-product-card:hover{transform:translate(-3px,-3px);box-shadow:12px 12px 0 #e11d48}'
         );
     }
 
-    private function store(string $name,string $description,array $colors,string $headingFont,string $bodyFont,int $radius,array $hero,array $story,string $customCss):array
+    private function store(string $name,string $description,array $colors,string $headingFont,string $bodyFont,int $radius,array $hero,array $story,string $featuredStyle,string $customCss):array
     {
         $section=fn(string $id,string $type,array $props,?string $variant=null)=>array_filter(['id'=>$id,'type'=>$type,'variant'=>$variant,'props'=>$props,'children'=>[]],fn($value)=>$value!==null);
         $page=fn(string $id,string $title,array $sections)=>['id'=>$id,'path'=>$id==='home'?'/':'/'.$id,'title'=>$title,'description'=>'','settings'=>[],'sections'=>$sections];
@@ -73,13 +73,13 @@ final class ReadyMadeTemplateCatalog
             $page('home','Home',[
                 $section('home_hero','hero',$hero,'centered'),
                 $section('home_categories','category-list',['heading'=>'Shop by category','columns'=>3,'page_size'=>6,'show_image'=>true,'image_width'=>600,'image_height'=>400]),
-                $section('home_products','product-grid',['heading'=>'Featured products','columns'=>3,'page_size'=>6,'show_image'=>true,'show_price'=>true,'button_text'=>'View product']),
+                $section('home_products','collection',['heading'=>'Featured products','post_type'=>'product','columns'=>3,'page_size'=>6,'show_image'=>true,'style'=>$featuredStyle,'autoplay'=>true,'interval'=>4500]),
                 $section('home_story','text',$story),
                 $section('home_cta','cta',['heading'=>'Find your next favourite','text'=>'Browse the full collection and discover something made for you.','button'=>['text'=>'Explore all products','url'=>'/shop']]),
             ]),
             $page('shop','Shop',[
                 $section('shop_hero','hero',['heading'=>'Shop the collection','description'=>'Browse new arrivals, customer favourites and products chosen for quality.'],'centered'),
-                $section('shop_products','product-grid',['heading'=>'All products','columns'=>4,'page_size'=>16,'show_image'=>true,'show_price'=>true,'button_text'=>'View product']),
+                $section('shop_products','collection',['heading'=>'All products','post_type'=>'product','columns'=>4,'page_size'=>16,'show_image'=>true,'style'=>'product-shop']),
                 $section('shop_help','cta',['heading'=>'Need help choosing?','text'=>'Our team can help you find the right product.','button'=>['text'=>'Contact us','url'=>'/contact']]),
             ]),
             $page('about','About',[

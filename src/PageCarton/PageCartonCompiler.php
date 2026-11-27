@@ -2,17 +2,17 @@
 declare(strict_types=1);
 namespace PageCarton\PageCarton;
 use PageCarton\Assets\AssetManager;
-use PageCarton\Renderer\{DesignCssRenderer,HtmlFormatter};
+use PageCarton\Renderer\{DesignCssRenderer,HtmlFormatter,InteractiveScriptRenderer};
 use PageCarton\Theme\ThemeState;
 final class PageCartonCompiler
 {
- public function __construct(private readonly PageCartonValidator $validator=new PageCartonValidator(),private readonly PageCartonAdapter $adapter=new PageCartonAdapter(),private readonly PageSettingsRules $pageSettings=new PageSettingsRules(),private readonly ?AssetManager $assets=null,private readonly DesignCssRenderer $styles=new DesignCssRenderer(),private readonly HtmlFormatter $html=new HtmlFormatter()){}
+ public function __construct(private readonly PageCartonValidator $validator=new PageCartonValidator(),private readonly PageCartonAdapter $adapter=new PageCartonAdapter(),private readonly PageSettingsRules $pageSettings=new PageSettingsRules(),private readonly ?AssetManager $assets=null,private readonly DesignCssRenderer $styles=new DesignCssRenderer(),private readonly HtmlFormatter $html=new HtmlFormatter(),private readonly InteractiveScriptRenderer $scripts=new InteractiveScriptRenderer()){}
  public function compile(ThemeState $theme):array
  {
   $this->validator->validate($theme)->throwIfInvalid();$files=[];
   foreach($theme->pages as $page)$files[$this->pageFilename($page->path)]=$this->html->format($this->adapter->renderPage($theme,$page));
-  $files['template.html']=$this->html->format($this->adapter->renderTemplate($theme));$files['default-layout.html']=$this->html->format($this->adapter->renderDefaultLayout($theme));$files['pagesettings']=json_encode($this->pageSettings->build($theme->pages),JSON_PRETTY_PRINT|JSON_UNESCAPED_SLASHES)."\n";$files['assets/css/style.css']=$this->styles->render($theme);$files['assets/js/script.js']='/* PageCarton theme scripts */'."\n";
-  $viewer=$theme->settings['post_viewer']??false;if($viewer){$files['post-viewer/index.html']=$this->html->format($this->adapter->renderPostViewer($theme));foreach((array)($theme->settings['post_viewer_types']??[]) as $type){(new PostTypeRegistry())->get((string)$type);$files['post-viewer-'.$type.'/index.html']=$this->html->format($this->adapter->renderPostViewer($theme,(string)$type));}}
+  $files['template.html']=$this->html->format($this->adapter->renderTemplate($theme));$files['default-layout.html']=$this->html->format($this->adapter->renderDefaultLayout($theme));$files['pagesettings']=json_encode($this->pageSettings->build($theme->pages),JSON_PRETTY_PRINT|JSON_UNESCAPED_SLASHES)."\n";$files['assets/css/style.css']=$this->styles->render($theme);$files['assets/js/script.js']=$this->scripts->render()."\n";
+  $viewer=$theme->settings['post_viewer']??false;if($viewer){$files['post-viewer.html']=$this->html->format($this->adapter->renderPostViewer($theme));foreach((array)($theme->settings['post_viewer_types']??[]) as $type){(new PostTypeRegistry())->get((string)$type);$files['post-viewer-'.$type.'.html']=$this->html->format($this->adapter->renderPostViewer($theme,(string)$type));}}
   if($theme->assets!==[]){if($this->assets===null)throw new \RuntimeException('An AssetManager is required to export theme assets.');$files=array_replace($files,$this->assets->export($theme->assets));}
   ksort($files,SORT_STRING);$this->validator->validateFiles($files)->throwIfInvalid();return $files;
  }

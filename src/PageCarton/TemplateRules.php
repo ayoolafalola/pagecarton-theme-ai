@@ -5,6 +5,10 @@ final class TemplateRules
 {
  public const CONTENT_ANCHOR='<section data-pc-all-sections="1" data-pc-section-name="template-section-1"></section>';
  public function hasContentAnchor(string $html):bool{return substr_count($html,'data-pc-all-sections="1"')===1;}
+ public function hasEmptyContentAnchor(string $html):bool
+ {
+  $document=$this->document($html);if(!$document)return false;$xpath=new \DOMXPath($document);$nodes=$xpath->query('//*[@data-pc-all-sections="1"]');if(!$nodes||$nodes->length!==1)return false;$anchor=$nodes->item(0);if(!$anchor||strtolower($anchor->nodeName)!=='section')return false;foreach($anchor->childNodes as $child)if($child->nodeType===XML_ELEMENT_NODE||trim((string)$child->textContent)!=='')return false;return true;
+ }
  public function rootEditableSections(string $html):array
  {
   $document=$this->document($html);if(!$document)return [];$xpath=new \DOMXPath($document);$sections=[];

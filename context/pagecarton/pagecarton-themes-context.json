@@ -2,7 +2,7 @@
   "spec_metadata": {
     "identity": "PageCarton_Theme_Compiler_And_AI_Training_Standard",
     "base_version": "1.0",
-    "effective_version": "1.0.8",
+    "effective_version": "1.0.11",
     "document_guide": {
       "purpose": "This document is the single source of truth for generating PageCarton themes. Follow every rule exactly.",
       "how_to_use": [
@@ -18,6 +18,7 @@
         "All collection widgets must include add_a_new_post with the correct minimum value for preview.",
         "All editable sections must be named direct children of body; widgets belong inside their section containers.",
         "template.html must contain at least as many ordered root editable sections as every other page.",
+        "All HTML theme pages must be single-level root files such as about.html; nested paths such as about/index.html are forbidden.",
         "Final response must be JSON only in the required output structure."
       ],
       "assembly_flow": [
@@ -167,8 +168,8 @@
     "invented_widgets": "FORBIDDEN",
     "invented_parameters": "FORBIDDEN",
     "template_content_anchor": {
-      "rule": "template.html MUST include data-pc-all-sections=\"1\" exactly once on its first root editable section. If a theme has no page sections, use <section data-pc-all-sections=\"1\" data-pc-section-name=\"template-section-1\"></section>.",
-      "layout_note": "template.html defines the canonical body schematic. It MUST contain at least as many root editable sections as every other HTML page, using the page with the largest section count as its source."
+      "rule": "template.html MUST include data-pc-all-sections=\"1\" exactly once on a completely empty root section: <section data-pc-all-sections=\"1\" data-pc-section-name=\"template-section-1\"></section>. The anchor MUST NOT contain text, HTML, widgets, or whitespace-dependent content.",
+      "layout_note": "The blank all-sections anchor is reserved for PageCarton native section builders and is replicated internally. Additional blank named section slots may be emitted so template.html still provides at least as many root editable sections as the largest page."
     },
     "mandatory_preview_integrity": {
       "rule": "ALL collection widgets MUST include add_a_new_post with an integer value equal to the exact minimum number of placeholder datasets needed to fill the initial horizontal layout (above-the-fold) for preview. Do NOT use arbitrary defaults.",
@@ -193,7 +194,7 @@
       },
       "template_rules": {
         "template_must_be_distinct": true,
-        "template_scope": "template.html MUST contain the shared header and footer plus a canonical ordered set of root editable sections. Its first editable section carries data-pc-all-sections=\"1\" and its editable-section count MUST be equal to or greater than every other page."
+        "template_scope": "template.html MUST contain the shared header and footer plus blank root section slots. The first slot is the empty data-pc-all-sections=\"1\" native-builder anchor; no page content or widget may be copied into it. The total slot count MUST be equal to or greater than every other page."
       },
       "css_minimum": {
         "rule": "CSS must be substantial and section-aware; trivial CSS like 'body { font-family: Arial; }' alone is invalid.",
@@ -1110,7 +1111,8 @@
       "nested_menu_support": true,
       "theme_integration_rules": [
         "Navigation items that correspond to pages shipped by the theme MUST be hardcoded as normal li and a elements.",
-        "The navigation container MUST include data-pc-menu-ignore=\"1\" so PageCarton does not reinterpret hardcoded theme links.",
+        "A navigation container containing Ayoola_Menu or any other widget MUST NOT include data-pc-menu-ignore=\"1\", because that attribute prevents PageCarton from processing widgets in the navigation.",
+        "data-pc-menu-ignore=\"1\" may be used only when the entire navigation is hardcoded and contains no widget tags.",
         "Ayoola_Menu is optional and, when enabled, MUST be appended inside the same ul after hardcoded theme page links.",
         "menu_name may be supplied to select a named PageCarton menu; omit it to use the default menu."
       ]
@@ -1317,6 +1319,11 @@
     "post_viewer_template": {
       "description": "Defines the theme pages used to display single posts or specific post types.",
       "base_page": "/single",
+      "file_rules": [
+        "The general post viewer MUST be exported as post-viewer.html at the theme root.",
+        "Typed viewers MUST be exported as root files such as post-viewer-product.html or post-viewer-article.html.",
+        "Nested HTML paths such as post-viewer/index.html and post-viewer-product/index.html are forbidden."
+      ],
       "duplication_rules": [
         {
           "target_page": "/post-viewer",
@@ -1378,6 +1385,7 @@
     "rules": {
       "output_format": "JSON_ONLY",
       "root_zip_structure": true,
+      "html_page_paths": "All HTML theme pages MUST be single-level files at the ZIP root. Convert route paths to hyphenated filenames, for example /about/team becomes about-team.html. Nested folders remain allowed for non-HTML assets.",
       "file_representation": {
         "name": "Relative path from the theme root (used to recreate folders)",
         "kind": "File type (HTML, CSS, JS, JSON, image, font, etc.)",
@@ -1465,6 +1473,9 @@
     "PAGINATION_THREE_STATE_COMPLIANT",
     "NO_DOT_NOTATION_IN_VARIABLES",
     "EDITABLE_SECTIONS_ARE_DIRECT_BODY_CHILDREN",
-    "TEMPLATE_HAS_MAXIMUM_SECTION_SCHEMATIC"
+    "TEMPLATE_HAS_MAXIMUM_SECTION_SCHEMATIC",
+    "ALL_HTML_PAGES_ARE_ROOT_LEVEL_FILES",
+    "TEMPLATE_ALL_SECTIONS_ANCHOR_IS_EMPTY",
+    "MENU_IGNORE_IS_FORBIDDEN_WHEN_NAV_CONTAINS_WIDGETS"
   ]
 }
