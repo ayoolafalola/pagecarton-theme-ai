@@ -26,10 +26,27 @@ A provider-independent PHP engine where AI creates structured theme data and ope
 
 ## Run
 
+The engine itself has no runtime dependencies. Development tools (PHPUnit, php-cs-fixer, PHPStan, Prettier) are installed with Composer and npm:
+
 ```bash
-php tests/run.php
+composer install
+npm install
 php examples/phase1.php
 ```
+
+## Develop
+
+| Task | Command |
+| --- | --- |
+| Run tests | `composer test` |
+| Format PHP | `composer format` |
+| Check PHP formatting | `composer format:check` |
+| Static analysis (PHPStan level 5) | `composer analyse` |
+| Format editor JS/HTML | `npm run format` |
+
+Tests live in `tests/Unit` and `tests/Integration`, with shared fixtures in `tests/Support/Fixtures.php`. GitHub Actions runs the tests on PHP 8.1 to 8.4 and checks formatting and static analysis on every push and pull request. Existing PHPStan findings are listed in `phpstan-baseline.neon`; new code must not add to it.
+
+The Composer format scripts set `PHP_CS_FIXER_IGNORE_ENV=1` so php-cs-fixer also runs on PHP versions newer than it officially supports.
 
 ## Visual editor
 

@@ -1,6 +1,8 @@
-/var/
-/.phpunit.cache/
 .DS_Store
-/vendor/
+/.php-cs-fixer.cache
+/.phpstan.cache/
+/.phpunit.cache/
+/composer.lock
 /node_modules/
-.php-cs-fixer.cache
+/var/
+/vendor/

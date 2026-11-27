@@ -1,0 +1,10 @@
+includes:
+    - phpstan-baseline.neon
+
+parameters:
+    # Raise one level at a time; the baseline lists findings in existing code to fix in phase 3.
+    level: 5
+    paths:
+        - src
+        - tests
+    tmpDir: .phpstan.cache

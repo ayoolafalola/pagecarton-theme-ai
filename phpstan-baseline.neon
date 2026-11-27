@@ -1,0 +1,49 @@
+parameters:
+	ignoreErrors:
+		-
+			message: '#^Offset ''status'' on non\-empty\-array on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/AI/OpenAIResponsesClient.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>sections" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: src/AI/ThemeEditor.php
+
+		-
+			message: '#^Call to function method_exists\(\) with ZipArchive and ''setMtimeName'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/PageCarton/PageCartonCompiler.php
+
+		-
+			message: '#^Call to an undefined method DOMNameSpaceNode\|DOMNode\:\:getAttribute\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/PageCarton/TemplateRules.php
+
+		-
+			message: '#^Call to an undefined method DOMNode\:\:hasAttribute\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/PageCarton/TemplateRules.php
+
+		-
+			message: '#^Expression on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.expr
+			count: 1
+			path: src/PageCarton/TemplateRules.php
+
+		-
+			message: '#^Call to function method_exists\(\) with ZipArchive and ''setMtimeName'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/Renderer/Html5Compiler.php
+
+		-
+			message: '#^Offset ''theme'' on non\-empty\-array on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Theme/ThemeState.php

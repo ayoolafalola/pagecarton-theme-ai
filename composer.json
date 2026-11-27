@@ -1,9 +1,34 @@
 {
-  "name": "pagecarton/ai-theme-engine",
-  "description": "Structured AI-assisted theme authoring and deterministic PageCarton compilation.",
-  "type": "library",
-  "license": "MIT",
-  "require": { "php": ">=8.1" },
-  "autoload": { "psr-4": { "PageCarton\\": "src/" } },
-  "scripts": { "test": "php tests/run.php", "example": "php examples/phase1.php" }
+    "name": "pagecarton/ai-theme-engine",
+    "description": "Structured AI-assisted theme authoring and deterministic PageCarton compilation.",
+    "type": "library",
+    "license": "MIT",
+    "require": {
+        "php": ">=8.1"
+    },
+    "autoload": {
+        "psr-4": {
+            "PageCarton\\": "src/"
+        }
+    },
+    "scripts": {
+        "test": "phpunit",
+        "format": "PHP_CS_FIXER_IGNORE_ENV=1 php-cs-fixer fix",
+        "format:check": "PHP_CS_FIXER_IGNORE_ENV=1 php-cs-fixer fix --dry-run --diff",
+        "analyse": "phpstan analyse --no-progress --memory-limit=1G",
+        "example": "php examples/phase1.php"
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^10.5 || ^11.5 || ^12",
+        "friendsofphp/php-cs-fixer": "^3.64",
+        "phpstan/phpstan": "^2"
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "PageCarton\\Tests\\": "tests/"
+        }
+    },
+    "config": {
+        "sort-packages": true
+    }
 }
