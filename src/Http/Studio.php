@@ -68,8 +68,11 @@ final class Studio
 
         $router = new Router();
         $editor = $editorDocument ?? self::editorDocument();
-        $router->add('GET', '/', fn() => Response::html((string) file_get_contents($editor)));
-        $router->add('GET', '/editor', fn() => Response::html((string) file_get_contents($editor)));
+        $page = fn() => is_file($editor)
+            ? Response::html((string) file_get_contents($editor))
+            : Response::html('<!doctype html><meta charset="utf-8"><title>Theme Studio</title><p>The editor has not been built. Run <code>npm install && npm run build</code>.</p>', 503);
+        $router->add('GET', '/', $page);
+        $router->add('GET', '/editor', $page);
 
         $router->add('GET', '/api/session', $sessionController->show(...));
         $router->add('POST', '/api/login', $sessionController->login(...));
@@ -77,6 +80,7 @@ final class Studio
 
         $router->add('GET', '/api/templates', $catalog->templates(...));
         $router->add('GET', '/api/collection-styles', $catalog->collectionStyles(...));
+        $router->add('GET', '/api/components', $catalog->components(...));
         $router->add('GET', '/api/ai-logs', $catalog->logs(...));
         $router->add('GET', '/api/ai-logs/{id}', $catalog->log(...));
 
@@ -88,6 +92,7 @@ final class Studio
         $router->add('GET', '/api/themes/{id}/history', $themeController->history(...));
         $router->add('GET', '/api/themes/{id}/versions/{version}', $themeController->version(...));
         $router->add('POST', '/api/themes/{id}/versions/{version}/restore', $themeController->restore(...));
+        $router->add('GET', '/api/themes/{id}/versions/{version}/preview/{page}', $themeController->versionPreview(...));
         $router->add('POST', '/api/themes/{id}/operations', $themeController->operations(...));
         $router->add('POST', '/api/themes/{id}/undo', $themeController->undo(...));
         $router->add('POST', '/api/themes/{id}/redo', $themeController->redo(...));
@@ -136,11 +141,9 @@ final class Studio
         return $store;
     }
 
-    /** The built editor when present (phase 5), else the legacy single-file editor. */
+    /** The editor app built by Vite into public/app. */
     private static function editorDocument(): string
     {
-        $public = dirname(__DIR__, 2) . '/public';
-
-        return is_file($public . '/app/index.html') ? $public . '/app/index.html' : $public . '/editor.html';
+        return dirname(__DIR__, 2) . '/public/app/index.html';
     }
 }

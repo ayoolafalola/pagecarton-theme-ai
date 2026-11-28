@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace PageCarton\Tests\Unit;
 
 use PageCarton\PageCarton\CollectionStyleRegistry;
+use PageCarton\PageCarton\Installation\InstallationVerifier;
 use PageCarton\PageCarton\PageCartonCompiler;
 use PageCarton\Templates\ReadyMadeTemplateCatalog;
 use PageCarton\Validation\ThemeValidator;
@@ -60,5 +61,19 @@ final class ReadyMadeTemplatesTest extends TestCase
             self::assertArrayHasKey($name, $files);
         }
         self::assertStringContainsString('data-pc-interactive="' . $style['mode'] . '"', $files['index.html']);
+    }
+
+    #[DataProvider('templates')]
+    public function testExportsAnArchiveThatPassesInstallationPreflight(string $id): void
+    {
+        $theme = (new ReadyMadeTemplateCatalog())->create($id, 'shop-' . $id, 'Demo Store', 'A complete test shop');
+        $zip = tempnam(sys_get_temp_dir(), 'pc-template-') . '.zip';
+        try {
+            (new PageCartonCompiler())->writeZip($theme, $zip);
+            $report = (new InstallationVerifier())->verifyArchive($zip);
+            self::assertTrue($report->passed(), json_encode($report, JSON_PRETTY_PRINT) ?: 'preflight failed');
+        } finally {
+            @unlink($zip);
+        }
     }
 }

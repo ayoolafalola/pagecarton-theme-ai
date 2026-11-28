@@ -25,6 +25,7 @@ final class ThemeService
         private readonly PageCartonCompiler $compiler = new PageCartonCompiler(),
         private readonly Html5Compiler $htmlCompiler = new Html5Compiler(),
         private readonly ?AssetManager $assets = null,
+        private readonly OperationSummarizer $summarizer = new OperationSummarizer(),
     ) {}
 
     /** @param array<string,mixed> $meta */
@@ -81,6 +82,10 @@ final class ThemeService
         return $this->store->locked($id, function () use ($id, $operations, $expectedVersion, $meta): ThemeState {
             $current = $this->store->load($id);
             $this->assertVersion($current, $expectedVersion);
+            if (($meta['source'] ?? '') === 'user' && !isset($meta['summary'])) {
+                $first = $this->summarizer->summarize($current, $operations[0]);
+                $meta['summary'] = count($operations) > 1 ? $first . ' and ' . (count($operations) - 1) . ' more' : $first;
+            }
             $updated = $this->operations->applyMany($current, $operations);
             $this->validator->validate($updated)->throwIfInvalid();
             $this->guardAssets($updated);

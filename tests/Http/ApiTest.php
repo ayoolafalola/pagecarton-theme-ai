@@ -51,7 +51,7 @@ final class ApiTest extends TestCase
         };
         $ai = AIClientFactory::fixed(new \PageCarton\AI\OpenAIResponsesClient('test-key', 'test-model', $transport), 'test', 'test-model');
 
-        return Studio::kernel($this->root, $env + ['STUDIO_STORAGE' => 'sqlite'], $this->session, $ai, editorDocument: __DIR__ . '/../../public/editor.html');
+        return Studio::kernel($this->root, $env + ['STUDIO_STORAGE' => 'sqlite'], $this->session, $ai, editorDocument: __DIR__ . '/../../public/app/index.html');
     }
 
     private function get(string $path, string $ip = '127.0.0.1'): Response
@@ -247,7 +247,7 @@ final class ApiTest extends TestCase
 
     public function testExplainsWhenNoAiProviderIsConfigured(): void
     {
-        $kernel = Studio::kernel($this->root, ['STUDIO_STORAGE' => 'sqlite'], $this->session, new AIClientFactory([]), editorDocument: __DIR__ . '/../../public/editor.html');
+        $kernel = Studio::kernel($this->root, ['STUDIO_STORAGE' => 'sqlite'], $this->session, new AIClientFactory([]), editorDocument: __DIR__ . '/../../public/app/index.html');
         $response = $kernel->handle(new Request('POST', '/api/themes/acme/proposals', [], ['x-csrf-token' => $this->csrf], '{"instruction":"x"}', '127.0.0.1'));
 
         self::assertSame(503, $response->status);

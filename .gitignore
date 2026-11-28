@@ -6,3 +6,6 @@
 /node_modules/
 /var/
 /vendor/
+/test-results/
+/playwright-report/
+/build/

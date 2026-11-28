@@ -1,0 +1,23 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+// Writes one PageCarton ZIP per ready-made template into the given directory (used by CI to install-test exports).
+
+use PageCarton\PageCarton\PageCartonCompiler;
+use PageCarton\Templates\ReadyMadeTemplateCatalog;
+
+require dirname(__DIR__) . '/bootstrap.php';
+
+$directory = $argv[1] ?? 'build/exports';
+if (!is_dir($directory) && !mkdir($directory, 0775, true) && !is_dir($directory)) {
+    fwrite(STDERR, "Unable to create {$directory}\n");
+    exit(1);
+}
+$catalog = new ReadyMadeTemplateCatalog();
+foreach ($catalog->list() as $template) {
+    $path = rtrim($directory, '/') . '/' . $template['id'] . '.zip';
+    (new PageCartonCompiler())->writeZip($catalog->create($template['id'], 'ci-' . $template['id'], 'CI ' . $template['name'], 'Exported by CI'), $path);
+    echo $path, "\n";
+}

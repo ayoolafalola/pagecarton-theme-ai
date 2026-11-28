@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace PageCarton\Http\Controller;
 
 use PageCarton\AI\AIAuditLogger;
+use PageCarton\Components\ComponentFieldCatalog;
 use PageCarton\Http\Request;
 use PageCarton\Http\Response;
 use PageCarton\PageCarton\CollectionStyleRegistry;
@@ -25,6 +26,11 @@ final class CatalogController
     public function templates(Request $request): Response
     {
         return Response::json(['categories' => self::CATEGORIES, 'templates' => $this->templates->list()]);
+    }
+
+    public function components(Request $request): Response
+    {
+        return Response::json(['components' => (new ComponentFieldCatalog())->all(), 'post_types' => ComponentFieldCatalog::POST_TYPES]);
     }
 
     public function collectionStyles(Request $request): Response

@@ -9,7 +9,7 @@ permissions:
   contents: read
 
 jobs:
-  tests:
+  php:
     name: PHP ${{ matrix.php }}
     runs-on: ubuntu-latest
     strategy:
@@ -21,7 +21,7 @@ jobs:
       - uses: shivammathur/setup-php@v2
         with:
           php-version: ${{ matrix.php }}
-          extensions: curl, dom, fileinfo, zip
+          extensions: curl, dom, fileinfo, pdo_sqlite, zip
           coverage: none
       # No lock file is committed (this is a library), so each PHP version resolves its own compatible PHPUnit.
       - run: composer update --no-interaction --no-progress --prefer-dist
@@ -35,15 +35,65 @@ jobs:
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.4'
-          extensions: curl, dom, fileinfo, zip
+          extensions: curl, dom, fileinfo, pdo_sqlite, zip
           coverage: none
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '20'
       - run: composer update --no-interaction --no-progress --prefer-dist
       - run: vendor/bin/php-cs-fixer fix --dry-run --diff
         env:
           PHP_CS_FIXER_IGNORE_ENV: '1'
       - run: vendor/bin/phpstan analyse --no-progress --memory-limit=1G
-      - run: npm install --no-audit --no-fund
+
+  editor:
+    name: Editor build and browser tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: curl, dom, fileinfo, pdo_sqlite, zip
+          coverage: none
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+      - run: npm ci
       - run: npm run format:check
+      - run: npm run build
+      # The built editor is committed so the studio runs with PHP alone; it must match the sources.
+      - name: Check the committed build is up to date
+        run: git diff --exit-code -- public/app || (echo "public/app is stale. Run npm run build and commit the result." && exit 1)
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-traces
+          path: test-results/
+
+  exports:
+    name: Template exports install-check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: curl, dom, fileinfo, zip
+          coverage: none
+      - run: php bin/export-templates build/exports
+      # Archive preflight always runs. Set the PAGECARTON_URL repository variable to a test
+      # PageCarton site to also check its widget catalog against every export.
+      - name: Verify each export
+        env:
+          PAGECARTON_URL: ${{ vars.PAGECARTON_URL }}
+        run: |
+          for zip in build/exports/*.zip; do
+            echo "::group::$zip"
+            php bin/pagecarton-verify "$zip" ${PAGECARTON_URL:+"$PAGECARTON_URL"}
+            echo "::endgroup::"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: template-exports
+          path: build/exports/

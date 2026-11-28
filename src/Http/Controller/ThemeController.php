@@ -105,6 +105,12 @@ final class ThemeController
     }
 
     /** @param array<string,string> $params */
+    public function versionPreview(Request $request, array $params): Response
+    {
+        return Response::html($this->renderer->renderPage($this->themes->version($params['id'], (int) $params['version']), $params['page']));
+    }
+
+    /** @param array<string,string> $params */
     public function preview(Request $request, array $params): Response
     {
         return Response::html($this->renderer->renderPage($this->themes->load($params['id']), $params['page'] ?? 'home'));

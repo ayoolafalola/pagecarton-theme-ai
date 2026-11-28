@@ -1,87 +1,85 @@
-# PageCarton AI Theme Engine
+# PageCarton Theme Studio
 
-A provider-independent PHP engine where AI creates structured theme data and operations, while deterministic code validates, renders, and compiles the final PageCarton theme.
+Build PageCarton themes in a visual editor, with AI that proposes changes you review before they are saved.
 
-## What is implemented
+The core rule: AI never writes HTML or PHP. It returns structured operations ("change this heading", "set the primary color"), which deterministic code validates, versions and compiles into a PageCarton theme or a standalone HTML5 site.
 
-- Canonical `ThemeState` with pages, navigation, design tokens, assets, and content references
-- Component registry and editor/export renderers for hero, text, CTA, and PageCarton collections
-- Validated `replace`, `update`, `add`, `remove`, and `move` operations with atomic batches
-- Theme and PageCarton validation, including widget and post-type registries
-- Deterministic compiler output: pages, `template.html`, `pagesettings`, CSS, and JavaScript
-- Standalone directory and ZIP export
-- Semantic PageCarton adapter: generic collections contain no raw widget syntax
-- Exact registries for known widgets, widget parameters/variables, and standard post types
-- PageCarton template anchor, default layout, post viewers, pagination datasets, and route settings
-- Registered frontend dependencies with carousel conflict prevention
-- Structured PageCarton validation codes for widgets, variables, post types, assets, paths, templates, and settings
-- Alphabetically sorted flattened export records with `name`, `kind`, `content_type`, and `content`
-- Modular PageCarton AI context selected by component intent
-- OpenAI Responses API client using strict Structured Outputs, with injectable transport
-- Atomic JSON persistence and durable version events with undo/redo
-- Safe asset import, MIME allow-listing, hashes, ZIP inclusion, and base64 export records
-- Application service coordinating validation, persistence, operations, history, and export
-- Compact context selection, provider-neutral AI client contract, generator, and editor
-- In-memory version history with undo and redo
+## Run the studio
 
-## Run
+Requirements: PHP 8.1+ with the `dom`, `fileinfo`, `zip` and (recommended) `pdo_sqlite` extensions. The built editor is committed, so Node is only needed to change it.
 
-The engine itself has no runtime dependencies. Development tools (PHPUnit, php-cs-fixer, PHPStan, Prettier) are installed with Composer and npm:
+```bash
+php -S 127.0.0.1:8080 -t public public/index.php
+```
+
+Open http://127.0.0.1:8080 and create a theme from a ready-made template, from a description (with AI configured), or from blank pages.
+
+### Settings
+
+All settings are environment variables read by the server:
+
+| Variable | Purpose |
+| --- | --- |
+| `STUDIO_PASSWORD` or `STUDIO_PASSWORD_HASH` | Require a login. Without one, the studio only answers requests from the same machine. |
+| `ANTHROPIC_API_KEY` | Use Claude for AI edits (default model `claude-opus-5-5`, override with `ANTHROPIC_MODEL`). Needs `composer require anthropic-ai/sdk guzzlehttp/guzzle`. |
+| `OPENAI_API_KEY` | Use OpenAI instead (default `gpt-4o-mini`, override with `OPENAI_MODEL`). |
+| `AI_PROVIDER` | `anthropic` or `openai` when both keys are set. |
+| `STUDIO_STORAGE` | `sqlite` (default) or `json`. |
+
+Keys stay on the server; they are never sent to the browser, stored in themes, or written to the AI log.
+
+Data lives in `var/`. On first start with SQLite, existing JSON themes and their full history are copied into `var/studio.sqlite`; the JSON files are left in place as a backup.
+
+## Using the editor
+
+- **Canvas:** click a section to select it, click a headline to edit it in place, and use the hover toolbar to move, duplicate or delete.
+- **Left rail:** the page's sections (drag to reorder), the section gallery, and adding pages.
+- **Right panel:** the selected section's Content and Style fields, or the site's colors, fonts and spacing when nothing is selected. Changes save automatically.
+- **AI assistant:** ask for a change in Edit, Restyle or Redesign-section mode. You get a proposal listing each change; untick any you don't want, preview them on the canvas, then accept, refine or discard. Nothing is saved until you accept.
+- **Version history:** every version with who or what made it (you, a template, AI, a restore). View or restore any version.
+- **Shortcuts:** ⌘K command palette, ⌘Z / ⇧⌘Z undo and redo, Delete removes the selected section, Esc deselects.
+
+If the theme changes in another tab while you edit, the studio says so and offers to load the latest version instead of overwriting it.
+
+## Architecture
+
+| Layer | Where | What it does |
+| --- | --- | --- |
+| Editor | `editor/` (Preact + TypeScript, built by Vite into `public/app`) | Canvas, inspector, AI dock, history |
+| HTTP | `src/Http` | Router, one controller per resource, login and CSRF checks, JSON errors with real status codes |
+| Application | `src/Application` | `ThemeService` (validated, locked, versioned changes), `ProposalService`, operation policies |
+| Core | `src/Theme`, `src/Operations`, `src/Validation`, `src/Components`, `src/PageCarton` | Theme state, operations, validators and registries, component schemas |
+| Adapters | `src/AI`, `src/Persistence`, `src/Renderer`, `src/Assets` | AI clients, SQLite and JSON stores, PageCarton and HTML5 compilers, the content-addressed asset store |
+
+`src/Http/Studio.php` wires everything together. The SQLite store keeps each version's operations plus a snapshot at least every 20 versions, and checks every rebuilt version against a stored hash.
+
+## Develop
 
 ```bash
 composer install
 npm install
-php examples/phase1.php
+npm run dev          # editor with hot reload on http://127.0.0.1:5173 (run the PHP server on port 8765)
 ```
-
-## Develop
 
 | Task | Command |
 | --- | --- |
-| Run tests | `composer test` |
-| Format PHP | `composer format` |
-| Check PHP formatting | `composer format:check` |
+| PHP tests (unit, integration, API) | `composer test` |
+| Browser tests (Playwright, scripted AI) | `npm run test:e2e` |
+| Build the editor into `public/app` | `npm run build` |
+| Format PHP / check | `composer format` / `composer format:check` |
+| Format editor / check | `npm run format` / `npm run format:check` |
 | Static analysis (PHPStan level 5) | `composer analyse` |
-| Format editor JS/HTML | `npm run format` |
 
-Tests live in `tests/Unit` and `tests/Integration`, with shared fixtures in `tests/Support/Fixtures.php`. GitHub Actions runs the tests on PHP 8.1 to 8.4 and checks formatting and static analysis on every push and pull request. Existing PHPStan findings are listed in `phpstan-baseline.neon`; new code must not add to it.
+CI runs the PHP tests on 8.1 to 8.4, formatting and PHPStan, the editor build (and checks the committed build matches), the browser tests, and an install check of every template export. Set the repository variable `PAGECARTON_URL` to a test PageCarton site to also check each export against its widget catalog.
 
-The Composer format scripts set `PHP_CS_FIXER_IGNORE_ENV=1` so php-cs-fixer also runs on PHP versions newer than it officially supports.
-
-## Visual editor
-
-```bash
-php -S 127.0.0.1:8080 -t public public/index.php
-```
-
-Open `http://127.0.0.1:8080` and choose **Create theme**. You can build a multi-page starter manually without an API key, or use **Create with AI** when OpenAI is configured. The new theme is saved immediately and opened in the live preview. Click a rendered section to select its stable component ID, edit its heading, apply natural-language changes, undo/redo, or download the compiled PageCarton ZIP. Runtime theme data is stored under the ignored `var/` directory.
-
-`php examples/seed-editor.php` remains available when you want the sample Acme theme.
-
-To enable natural-language editing and AI site creation, set server-side environment variables before starting PHP:
-
-```bash
-export OPENAI_API_KEY="your-key"
-export OPENAI_MODEL="gpt-4o-mini"
-php -S 127.0.0.1:8080 -t public public/index.php
-```
-
-The key stays server-side and is never stored in Theme State, returned to the browser, or included in exported files. `POST /api/themes/{id}/ai-create` creates a validated site, while `POST /api/themes/{id}/ai-edit` creates and persists one atomic operation batch.
+Existing PHPStan findings are listed in `phpstan-baseline.neon`; new code must not add to it.
 
 ## PageCarton installation verification
 
-Validate an exported archive on its own:
-
 ```bash
-php bin/pagecarton-verify path/to/theme.zip
+php bin/pagecarton-verify path/to/theme.zip                        # archive preflight
+php bin/pagecarton-verify path/to/theme.zip http://localhost:8001  # plus a running PageCarton install
+php bin/export-templates build/exports                             # one ZIP per ready-made template
 ```
 
-Also verify a running PageCarton installation and its documented widget catalog:
-
-```bash
-php bin/pagecarton-verify path/to/theme.zip http://localhost:8001
-```
-
-The command prints a structured JSON compatibility report and exits nonzero when any check fails. Theme upload remains an authenticated PageCarton Admin workflow because PageCarton does not document a stable programmatic upload endpoint.
-
-With Composer installed, `composer test` is also available. Applications can implement `AIClientInterface` for any structured-output model provider; no AI dependency is required at runtime or after export.
+The verifier prints a JSON report and exits nonzero when a check fails. Uploading a theme remains a PageCarton Admin task, because PageCarton has no documented upload API.
