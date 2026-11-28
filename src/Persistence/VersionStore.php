@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace PageCarton\Persistence;
 
+use PageCarton\Application\Exception\NotFoundException;
 use PageCarton\Theme\ThemeState;
 
+/** File-based version history: one JSON file per version plus a manifest of the current and latest version. */
 final class VersionStore
 {
     public function __construct(private readonly string $directory)
@@ -15,70 +17,94 @@ final class VersionStore
         }
     }
 
-    public function commit(string $id, ThemeState $state, array $operations = []): int
+    /**
+     * @param list<array<string,mixed>> $operations
+     * @param array<string,mixed> $meta
+     */
+    public function commit(string $id, ThemeState $state, array $operations = [], array $meta = []): int
     {
-        $manifest = $this->manifest($id);
-        $version = ((int) ($manifest['current'] ?? 0)) + 1;
+        $current = $this->pointers($id)['current'];
+        $version = $current + 1;
         $state->theme['version'] = $version;
-        $dir = $this->themeDirectory($id);
-        if (!is_dir($dir) && !mkdir($dir, 0775, true) && !is_dir($dir)) {
-            throw new \RuntimeException('Unable to create version directory.');
-        }
-        file_put_contents($dir . '/' . $version . '.json', json_encode(['version' => $version,'parent_version' => $manifest['current'] ?? null,'operations' => $operations,'state' => $state->toArray()], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) . "\n", LOCK_EX);
-        $manifest = ['current' => $version,'latest' => $version];
-        $this->writeManifest($id, $manifest);
+        $this->writeJson($this->themeDirectory($id) . '/' . $version . '.json', [
+            'version' => $version,
+            'parent_version' => $current > 0 ? $current : null,
+            'operations' => $operations,
+            'meta' => $meta,
+            'created_at' => gmdate(DATE_ATOM),
+            'state' => $state->toArray(),
+        ]);
+        $this->writeJson($this->themeDirectory($id) . '/manifest.json', ['current' => $version, 'latest' => $version]);
+
         return $version;
     }
 
     public function current(string $id): ThemeState
     {
-        $m = $this->manifest($id);
-        return $this->load($id, (int) ($m['current'] ?? 0));
+        return $this->load($id, $this->pointers($id)['current']);
     }
 
     public function undo(string $id): ThemeState
     {
-        $m = $this->manifest($id);
-        if (($m['current'] ?? 0) > 1) {
+        $m = $this->pointers($id);
+        if ($m['current'] > 1) {
             $m['current']--;
         }
-        $this->writeManifest($id, $m);
-        return $this->load($id, (int) $m['current']);
+        $this->writeJson($this->themeDirectory($id) . '/manifest.json', $m);
+
+        return $this->load($id, $m['current']);
     }
 
     public function redo(string $id): ThemeState
     {
-        $m = $this->manifest($id);
-        if (($m['current'] ?? 0) < ($m['latest'] ?? 0)) {
+        $m = $this->pointers($id);
+        if ($m['current'] < $m['latest']) {
             $m['current']++;
         }
-        $this->writeManifest($id, $m);
-        return $this->load($id, (int) $m['current']);
+        $this->writeJson($this->themeDirectory($id) . '/manifest.json', $m);
+
+        return $this->load($id, $m['current']);
     }
 
     public function load(string $id, int $version): ThemeState
     {
-        if ($version < 1) {
-            throw new \RuntimeException("No versions for theme: {$id}");
-        }
-        $path = $this->themeDirectory($id) . '/' . $version . '.json';
-        if (!is_file($path)) {
-            throw new \RuntimeException("Theme version not found: {$id}@{$version}");
-        }
-        $event = json_decode((string) file_get_contents($path), true, 512, JSON_THROW_ON_ERROR);
-        return ThemeState::fromArray($event['state']);
+        return ThemeState::fromArray($this->event($id, $version)['state']);
     }
 
+    /** @return array<string,mixed> the stored version record, including its state */
+    public function event(string $id, int $version): array
+    {
+        $path = $this->themeDirectory($id) . '/' . $version . '.json';
+        if ($version < 1 || $version > $this->pointers($id)['latest'] || !is_file($path)) {
+            throw new NotFoundException("Theme version not found: {$id}@{$version}");
+        }
+
+        return json_decode((string) file_get_contents($path), true, 512, JSON_THROW_ON_ERROR);
+    }
+
+    /** @return list<array<string,mixed>> */
     public function history(string $id): array
     {
-        $m = $this->manifest($id);
+        $pointers = $this->pointers($id);
         $out = [];
-        for ($i = 1;$i <= ($m['latest'] ?? 0);$i++) {
-            $event = json_decode((string) file_get_contents($this->themeDirectory($id) . '/' . $i . '.json'), true, 512, JSON_THROW_ON_ERROR);
+        for ($i = 1; $i <= $pointers['latest']; $i++) {
+            $event = $this->event($id, $i);
             unset($event['state']);
+            $event += ['meta' => [], 'created_at' => null];
+            $event['current'] = $i === $pointers['current'];
             $out[] = $event;
         }
+
         return $out;
+    }
+
+    /** @return array{current:int,latest:int} */
+    public function pointers(string $id): array
+    {
+        $path = $this->themeDirectory($id) . '/manifest.json';
+        $manifest = is_file($path) ? json_decode((string) file_get_contents($path), true, 512, JSON_THROW_ON_ERROR) : [];
+
+        return ['current' => (int) ($manifest['current'] ?? 0), 'latest' => (int) ($manifest['latest'] ?? 0)];
     }
 
     public function delete(string $id): void
@@ -97,19 +123,19 @@ final class VersionStore
         }
     }
 
-    private function manifest(string $id): array
+    /** @param array<string,mixed> $data */
+    private function writeJson(string $path, array $data): void
     {
-        $path = $this->themeDirectory($id) . '/manifest.json';
-        return is_file($path) ? json_decode((string) file_get_contents($path), true, 512, JSON_THROW_ON_ERROR) : ['current' => 0,'latest' => 0];
-    }
-
-    private function writeManifest(string $id, array $manifest): void
-    {
-        $dir = $this->themeDirectory($id);
+        $dir = dirname($path);
         if (!is_dir($dir) && !mkdir($dir, 0775, true) && !is_dir($dir)) {
             throw new \RuntimeException('Unable to create version directory.');
         }
-        file_put_contents($dir . '/manifest.json', json_encode($manifest, JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR) . "\n", LOCK_EX);
+        $temporary = $path . '.' . bin2hex(random_bytes(4)) . '.tmp';
+        file_put_contents($temporary, json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) . "\n", LOCK_EX);
+        if (!rename($temporary, $path)) {
+            @unlink($temporary);
+            throw new \RuntimeException("Unable to write {$path}");
+        }
     }
 
     private function themeDirectory(string $id): string
@@ -117,6 +143,7 @@ final class VersionStore
         if (!preg_match('/^[a-z0-9][a-z0-9_-]{0,63}$/i', $id)) {
             throw new \InvalidArgumentException('Theme ID contains unsafe characters.');
         }
+
         return rtrim($this->directory, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . $id;
     }
 }

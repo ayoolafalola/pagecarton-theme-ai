@@ -6,8 +6,7 @@ namespace PageCarton\Tests\Integration;
 
 use PageCarton\Application\ThemeService;
 use PageCarton\Assets\AssetManager;
-use PageCarton\Persistence\JsonThemeRepository;
-use PageCarton\Persistence\VersionStore;
+use PageCarton\Persistence\JsonThemeStore;
 use PageCarton\Renderer\EditorRenderer;
 use PageCarton\Renderer\Html5Compiler;
 use PageCarton\Tests\Support\Fixtures;
@@ -23,9 +22,7 @@ final class AssetSecurityTest extends TestCase
 
     private AssetManager $assets;
 
-    private JsonThemeRepository $repository;
-
-    private VersionStore $versions;
+    private JsonThemeStore $store;
 
     protected function setUp(): void
     {
@@ -33,8 +30,7 @@ final class AssetSecurityTest extends TestCase
         $this->secret = $this->root . '/secret.txt';
         file_put_contents($this->secret, 'TOP-SECRET-' . bin2hex(random_bytes(4)));
         $this->assets = new AssetManager($this->root . '/assets');
-        $this->repository = new JsonThemeRepository($this->root . '/themes');
-        $this->versions = new VersionStore($this->root . '/versions');
+        $this->store = new JsonThemeStore($this->root);
     }
 
     protected function tearDown(): void
@@ -123,19 +119,19 @@ final class AssetSecurityTest extends TestCase
     {
         $evil = $this->themeWithLogo($this->legacyAsset($this->secret));
 
-        foreach ([new ThemeService($this->repository, $this->versions, assets: $this->assets), new ThemeService($this->repository, $this->versions)] as $service) {
+        foreach ([new ThemeService($this->store, assets: $this->assets), new ThemeService($this->store)] as $service) {
             try {
                 $service->create('evil', $evil->copy());
                 self::fail('Expected the theme to be rejected.');
             } catch (\InvalidArgumentException) {
             }
         }
-        self::assertFalse($this->repository->exists('evil'));
+        self::assertFalse($this->store->exists('evil'));
     }
 
     public function testRejectsOperationsThatSetAServerPath(): void
     {
-        $service = new ThemeService($this->repository, $this->versions, assets: $this->assets);
+        $service = new ThemeService($this->store, assets: $this->assets);
         $service->create('guarded', Fixtures::theme());
 
         foreach ([$this->legacyAsset($this->secret), ['type' => 'image', 'src' => 'x.png', 'file' => '../secret.txt']] as $asset) {
@@ -150,7 +146,7 @@ final class AssetSecurityTest extends TestCase
 
     public function testAcceptsAssetsImportedByTheStore(): void
     {
-        $service = new ThemeService($this->repository, $this->versions, assets: $this->assets);
+        $service = new ThemeService($this->store, assets: $this->assets);
         $service->create('guarded', Fixtures::theme());
         $stored = $this->storedAsset();
         $service->apply('guarded', [['op' => 'update', 'target' => 'assets.logo', 'value' => $stored]]);

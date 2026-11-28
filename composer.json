@@ -4,7 +4,11 @@
     "type": "library",
     "license": "MIT",
     "require": {
-        "php": ">=8.1"
+        "php": ">=8.1",
+        "ext-dom": "*",
+        "ext-fileinfo": "*",
+        "ext-json": "*",
+        "ext-zip": "*"
     },
     "autoload": {
         "psr-4": {
@@ -19,9 +23,10 @@
         "example": "php examples/phase1.php"
     },
     "require-dev": {
-        "phpunit/phpunit": "^10.5 || ^11.5 || ^12",
+        "anthropic-ai/sdk": "^1.14",
         "friendsofphp/php-cs-fixer": "^3.64",
-        "phpstan/phpstan": "^2"
+        "phpstan/phpstan": "^2",
+        "phpunit/phpunit": "^10.5 || ^11.5 || ^12"
     },
     "autoload-dev": {
         "psr-4": {
@@ -29,6 +34,13 @@
         }
     },
     "config": {
-        "sort-packages": true
+        "sort-packages": true,
+        "allow-plugins": {
+            "php-http/discovery": false
+        }
+    },
+    "suggest": {
+        "anthropic-ai/sdk": "Use Claude as the AI provider (also needs a PSR-18 HTTP client such as guzzlehttp/guzzle)",
+        "ext-pdo_sqlite": "SQLite theme storage (falls back to JSON files without it)"
     }
 }

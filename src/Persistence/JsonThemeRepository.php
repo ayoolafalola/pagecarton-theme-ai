@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace PageCarton\Persistence;
 
+use PageCarton\Application\Exception\NotFoundException;
 use PageCarton\Theme\ThemeState;
 
 final class JsonThemeRepository implements ThemeRepositoryInterface
@@ -37,7 +38,7 @@ final class JsonThemeRepository implements ThemeRepositoryInterface
     {
         $path = $this->path($id);
         if (!is_file($path)) {
-            throw new \RuntimeException("Theme not found: {$id}");
+            throw new NotFoundException("Theme not found: {$id}");
         }
         return ThemeState::fromArray(json_decode((string) file_get_contents($path), true, 512, JSON_THROW_ON_ERROR));
     }

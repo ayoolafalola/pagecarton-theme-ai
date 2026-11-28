@@ -29,6 +29,7 @@ final class AIAuditLogger
             'status' => $error ? 'failed' : 'succeeded',
             'action' => $request->action,
             'model' => (string) ($payload['model'] ?? ''),
+            'usage' => self::usage($response),
             'request' => ['instruction' => $request->instruction, 'context' => $request->context, 'payload' => $payload],
             'response' => $response,
             'result' => $result,
@@ -50,7 +51,7 @@ final class AIAuditLogger
             if (!is_array($entry)) {
                 continue;
             }
-            $logs[] = array_intersect_key($entry, array_flip(['id','created_at','duration_ms','status','action','model','error']));
+            $logs[] = array_intersect_key($entry, array_flip(['id', 'created_at', 'duration_ms', 'status', 'action', 'model', 'usage', 'error']));
         }
         return $logs;
     }
@@ -69,5 +70,24 @@ final class AIAuditLogger
             throw new \RuntimeException('AI log is invalid.');
         }
         return $entry;
+    }
+
+    /**
+     * Token counts in a provider-neutral shape (both OpenAI and Anthropic report input_tokens and output_tokens).
+     *
+     * @param array<string,mixed>|null $response
+     * @return array{input_tokens:?int,output_tokens:?int}|null
+     */
+    private static function usage(?array $response): ?array
+    {
+        $usage = $response['usage'] ?? null;
+        if (!is_array($usage)) {
+            return null;
+        }
+
+        return [
+            'input_tokens' => isset($usage['input_tokens']) ? (int) $usage['input_tokens'] : null,
+            'output_tokens' => isset($usage['output_tokens']) ? (int) $usage['output_tokens'] : null,
+        ];
     }
 }
