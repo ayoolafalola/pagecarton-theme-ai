@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace PageCarton\Renderer;
 
-use PageCarton\Assets\AssetManager;
 use PageCarton\Components\ComponentRegistry;
 use PageCarton\Theme\ThemePage;
 use PageCarton\Theme\ThemeState;
@@ -13,9 +12,9 @@ final class EditorRenderer
 {
     private ExportRenderer $renderer;
 
-    public function __construct(?ComponentRegistry $components = null, ?AssetManager $assets = null)
+    public function __construct(?ComponentRegistry $components = null)
     {
-        $this->renderer = new ExportRenderer($components ?? new ComponentRegistry(), assets: $assets);
+        $this->renderer = new ExportRenderer($components ?? new ComponentRegistry());
     }
 
     public function renderPage(ThemeState $theme, ThemePage|string $page): string

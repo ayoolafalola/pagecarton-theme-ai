@@ -9,6 +9,10 @@ use PageCarton\AI\ThemeGenerator;
 use PageCarton\Application\ThemeService;
 use PageCarton\Assets\AssetManager;
 use PageCarton\Context\ContextManager;
+use PageCarton\Http\Security\Auth;
+use PageCarton\Http\Security\LoginThrottle;
+use PageCarton\Http\Security\NativeSession;
+use PageCarton\Http\Security\TooManyAttemptsException;
 use PageCarton\Operations\OperationApplier;
 use PageCarton\PageCarton\CollectionStyleRegistry;
 use PageCarton\PageCarton\PageCartonCompiler;
@@ -22,7 +26,9 @@ use PageCarton\Theme\ThemeState;
 $storage = dirname(__DIR__) . '/var';
 $assetManager = new AssetManager($storage . '/assets');
 $service = new ThemeService(new JsonThemeRepository($storage . '/themes'), new VersionStore($storage . '/versions'), compiler: new PageCartonCompiler(assets: $assetManager), htmlCompiler: new Html5Compiler(assets: $assetManager), assets: $assetManager);
-$previewRenderer = new EditorRenderer(assets: $assetManager);
+$previewRenderer = new EditorRenderer();
+$auth = Auth::fromEnvironment(new NativeSession(secure: ($_SERVER['HTTPS'] ?? '') !== '' && ($_SERVER['HTTPS'] ?? '') !== 'off'), new LoginThrottle($storage . '/auth'));
+$client = (string) ($_SERVER['REMOTE_ADDR'] ?? '');
 $aiLogs = new AIAuditLogger($storage . '/ai-logs');
 $templates = new ReadyMadeTemplateCatalog();
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
@@ -31,10 +37,52 @@ $parts = array_values(array_filter(explode('/', trim((string) $path, '/'))));
 if (PHP_SAPI === 'cli-server' && $path !== '/' && is_file(__DIR__ . $path)) {
     return false;
 }
+header('X-Content-Type-Options: nosniff');
+header('Referrer-Policy: same-origin');
+header('X-Frame-Options: SAMEORIGIN');
 try {
     if ($path === '/' || $path === '/editor') {
         header('Content-Type: text/html; charset=utf-8');
         readfile(__DIR__ . '/editor.html');
+        exit;
+    }
+    if ($method === 'GET' && $path === '/api/session') {
+        json(['authenticated' => $auth->isAllowed($client), 'password_required' => $auth->passwordRequired(), 'csrf_token' => $auth->csrfToken()]);
+    }
+    if (str_starts_with((string) $path, '/api/') || str_starts_with((string) $path, '/media/')) {
+        if (!in_array($method, ['GET', 'HEAD'], true) && !$auth->isValidCsrfToken($_SERVER['HTTP_X_CSRF_TOKEN'] ?? null)) {
+            json(['error' => ['code' => 'CSRF_TOKEN_INVALID', 'message' => 'Your session expired. Reload the page and try again.']], 403);
+        }
+        if ($method === 'POST' && $path === '/api/login') {
+            try {
+                $ok = $auth->login((string) (body()['password'] ?? ''), $client);
+            } catch (TooManyAttemptsException $error) {
+                json(['error' => ['code' => 'TOO_MANY_ATTEMPTS', 'message' => $error->getMessage()]], 429);
+            }
+            if (!$ok) {
+                json(['error' => ['code' => 'LOGIN_FAILED', 'message' => 'Wrong password.']], 401);
+            }
+            json(['authenticated' => true, 'csrf_token' => $auth->csrfToken()]);
+        }
+        if ($method === 'POST' && $path === '/api/logout') {
+            $auth->logout();
+            json(['authenticated' => false, 'csrf_token' => $auth->csrfToken()]);
+        }
+        if (!$auth->isAllowed($client)) {
+            $message = $auth->passwordRequired() ? 'Log in to continue.' : 'Set STUDIO_PASSWORD on the server to use the studio from another machine.';
+            json(['error' => ['code' => 'AUTH_REQUIRED', 'message' => $message, 'password_required' => $auth->passwordRequired()]], 401);
+        }
+    }
+    if ($method === 'GET' && count($parts) === 2 && $parts[0] === 'media') {
+        $file = $assetManager->pathOf($parts[1]);
+        if ($file === null) {
+            json(['error' => ['code' => 'NOT_FOUND', 'message' => 'Asset not found.']], 404);
+        }
+        header('Content-Type: ' . ($assetManager->mimeOf($parts[1]) ?? 'application/octet-stream'));
+        header("Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; sandbox");
+        header('Cache-Control: private, max-age=31536000, immutable');
+        header('Content-Length: ' . filesize($file));
+        readfile($file);
         exit;
     }
     if ($method === 'GET' && $path === '/api/themes') {

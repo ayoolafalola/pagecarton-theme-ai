@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace PageCarton\Components;
 
+use PageCarton\Html\HtmlSanitizer;
 use PageCarton\Theme\ThemeComponent;
 use PageCarton\Theme\ThemeState;
 
@@ -36,11 +37,11 @@ final class HtmlComponent extends AbstractComponent
 
     private function sanitize(string $html): string
     {
+        // Reject obvious executable content outright so authors get a clear error instead of silent removal.
         if (preg_match('/<\?(?:php|=)|<\s*(?:script|iframe|object|embed|link|meta)\b/i', $html)) {
             throw new \InvalidArgumentException('HTML contains blocked executable or embedded content.');
         }
-        $html = preg_replace('/\s+on[a-z]+\s*=\s*(?:"[^"]*"|\'[^\']*\'|[^\s>]+)/i', '', $html) ?? '';
-        $html = preg_replace('/(href|src)\s*=\s*(["\'])\s*javascript:[^"\']*\2/i', '$1="#"', $html) ?? '';
-        return $html;
+
+        return (new HtmlSanitizer())->sanitize($html);
     }
 }

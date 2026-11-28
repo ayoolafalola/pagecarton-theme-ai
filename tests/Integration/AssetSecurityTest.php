@@ -14,7 +14,7 @@ use PageCarton\Tests\Support\Fixtures;
 use PageCarton\Theme\ThemeState;
 use PHPUnit\Framework\TestCase;
 
-/** An asset's storage_path must never let a client, template or AI response read files outside the asset store. */
+/** Theme data never holds a server path, so no client, template or AI response can make the studio read an arbitrary file. */
 final class AssetSecurityTest extends TestCase
 {
     private string $root;
@@ -43,45 +43,85 @@ final class AssetSecurityTest extends TestCase
     }
 
     /** @return array<string,mixed> */
-    private function outsideAsset(): array
+    private function legacyAsset(string $path): array
     {
-        return ['type' => 'image', 'src' => 'assets/media/logo.png', 'storage_path' => $this->secret, 'mime_type' => 'image/png', 'alt' => ''];
+        return ['type' => 'image', 'src' => 'assets/media/logo.png', 'storage_path' => $path, 'mime_type' => 'image/png', 'alt' => ''];
     }
 
+    /** @param array<string,mixed> $asset */
     private function themeWithLogo(array $asset): ThemeState
     {
-        $theme = Fixtures::theme();
-        $theme->assets['logo'] = $asset;
-        $theme->design['brand']['logo'] = 'asset:logo';
+        $data = Fixtures::theme()->toArray();
+        $data['assets'] = ['logo' => $asset];
+        $data['design']['brand']['logo'] = 'asset:logo';
 
-        return $theme;
+        return ThemeState::fromArray($data);
     }
 
+    /** @return array<string,mixed> */
     private function storedAsset(): array
     {
         return $this->assets->import('logo', Fixtures::pixelPng($this->root . '/pixel.png'), 'Acme logo');
     }
 
-    public function testNeverInlinesFilesFromOutsideTheAssetStoreInPreviews(): void
+    public function testImportStoresFilesByContentHashWithoutServerPaths(): void
     {
-        $theme = $this->themeWithLogo($this->outsideAsset());
-        $secret = base64_encode((string) file_get_contents($this->secret));
+        $asset = $this->storedAsset();
 
-        self::assertStringNotContainsString($secret, (new EditorRenderer(assets: $this->assets))->renderPage($theme, 'home'));
-        self::assertStringNotContainsString($secret, (new EditorRenderer())->renderPage($theme, 'home'));
-        self::assertStringNotContainsString($secret, (new Html5Compiler(assets: $this->assets))->preview($theme, 'home', 'evil'));
+        self::assertSame($asset['sha256'] . '.png', $asset['file']);
+        self::assertSame('assets/media/logo.png', $asset['src']);
+        self::assertArrayNotHasKey('storage_path', $asset);
+        self::assertNotNull($this->assets->pathOf($asset['file']));
     }
 
-    public function testStillInlinesStoredAssetsInPreviews(): void
+    public function testPathOfRefusesNamesThatLeaveTheStore(): void
     {
-        $html = (new EditorRenderer(assets: $this->assets))->renderPage($this->themeWithLogo($this->storedAsset()), 'home');
-
-        self::assertStringContainsString('data:image/png;base64,', $html);
+        foreach (['../secret.txt', '..', '/etc/hosts', 'a/b.png', 'secret.txt', '', '.htaccess'] as $name) {
+            self::assertNull($this->assets->pathOf($name), $name);
+        }
     }
 
-    public function testRejectsThemesWhoseAssetsPointOutsideTheStore(): void
+    public function testLegacyStoragePathsKeepOnlyTheirBaseName(): void
     {
-        $evil = $this->themeWithLogo($this->outsideAsset());
+        $theme = $this->themeWithLogo($this->legacyAsset($this->secret));
+
+        self::assertArrayNotHasKey('storage_path', $theme->assets['logo']);
+        self::assertSame('secret.txt', $theme->assets['logo']['file']);
+        self::assertNull($this->assets->pathOf('secret.txt'));
+    }
+
+    public function testPreviewsLinkStoredFilesInsteadOfReadingThem(): void
+    {
+        $stored = $this->storedAsset();
+        $html = (new EditorRenderer())->renderPage($this->themeWithLogo($stored), 'home');
+
+        self::assertStringContainsString('src="/media/' . $stored['file'] . '"', $html);
+        self::assertStringNotContainsString('base64', $html);
+    }
+
+    public function testNeverExposesFilesFromOutsideTheStoreInPreviews(): void
+    {
+        $theme = $this->themeWithLogo($this->legacyAsset($this->secret));
+        $secret = (string) file_get_contents($this->secret);
+
+        foreach ([(new EditorRenderer())->renderPage($theme, 'home'), (new Html5Compiler(assets: $this->assets))->preview($theme, 'home', 'evil')] as $html) {
+            self::assertStringNotContainsString($secret, $html);
+            self::assertStringNotContainsString(base64_encode($secret), $html);
+        }
+    }
+
+    public function testStandaloneHtmlExportLinksAssetsByTheirExportPath(): void
+    {
+        $files = (new Html5Compiler(assets: $this->assets))->compile($this->themeWithLogo($this->storedAsset()));
+
+        self::assertStringContainsString('src="assets/media/logo.png"', $files['index.html']);
+        self::assertStringNotContainsString('"/media/', $files['index.html']);
+        self::assertArrayHasKey('assets/media/logo.png', $files);
+    }
+
+    public function testRejectsThemesWhoseAssetsNameFilesOutsideTheStore(): void
+    {
+        $evil = $this->themeWithLogo($this->legacyAsset($this->secret));
 
         foreach ([new ThemeService($this->repository, $this->versions, assets: $this->assets), new ThemeService($this->repository, $this->versions)] as $service) {
             try {
@@ -93,15 +133,17 @@ final class AssetSecurityTest extends TestCase
         self::assertFalse($this->repository->exists('evil'));
     }
 
-    public function testRejectsOperationsThatPointAssetsOutsideTheStore(): void
+    public function testRejectsOperationsThatSetAServerPath(): void
     {
         $service = new ThemeService($this->repository, $this->versions, assets: $this->assets);
         $service->create('guarded', Fixtures::theme());
 
-        try {
-            $service->apply('guarded', [['op' => 'update', 'target' => 'assets.logo', 'value' => $this->outsideAsset()]]);
-            self::fail('Expected the operation to be rejected.');
-        } catch (\InvalidArgumentException) {
+        foreach ([$this->legacyAsset($this->secret), ['type' => 'image', 'src' => 'x.png', 'file' => '../secret.txt']] as $asset) {
+            try {
+                $service->apply('guarded', [['op' => 'update', 'target' => 'assets.logo', 'value' => $asset]]);
+                self::fail('Expected the operation to be rejected.');
+            } catch (\InvalidArgumentException) {
+            }
         }
         self::assertSame([], $service->load('guarded')->assets);
     }
@@ -110,8 +152,9 @@ final class AssetSecurityTest extends TestCase
     {
         $service = new ThemeService($this->repository, $this->versions, assets: $this->assets);
         $service->create('guarded', Fixtures::theme());
-        $service->apply('guarded', [['op' => 'update', 'target' => 'assets.logo', 'value' => $this->storedAsset()]]);
+        $stored = $this->storedAsset();
+        $service->apply('guarded', [['op' => 'update', 'target' => 'assets.logo', 'value' => $stored]]);
 
-        self::assertArrayHasKey('storage_path', $service->load('guarded')->assets['logo']);
+        self::assertSame($stored['file'], $service->load('guarded')->assets['logo']['file']);
     }
 }

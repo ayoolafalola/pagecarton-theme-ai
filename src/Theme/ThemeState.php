@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace PageCarton\Theme;
 
 use InvalidArgumentException;
+use PageCarton\Assets\AssetManager;
 
 class ThemeState
 {
@@ -70,7 +71,7 @@ class ThemeState
             $data['settings'] ?? [],
             $data['design'] ?? [],
             $data['navigation'] ?? [],
-            $data['assets'] ?? [],
+            AssetManager::normalize($data['assets'] ?? []),
             $data['content'] ?? [],
             $pages,
         );

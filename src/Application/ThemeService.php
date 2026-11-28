@@ -123,16 +123,17 @@ final class ThemeService
         $this->versions->delete($id);
     }
 
-    /** Asset storage paths are server-owned: reject any that a client, template or AI response points outside the asset store. */
+    /** Stored files are server-owned: reject asset records that set a server path or name a file the store does not hold. */
     private function guardAssets(ThemeState $theme): void
     {
         if ($this->assets !== null) {
-            $this->assets->assertOwned($theme->assets);
+            $this->assets->assertValid($theme->assets);
+
             return;
         }
         foreach ($theme->assets as $id => $asset) {
-            if (is_array($asset) && array_key_exists('storage_path', $asset)) {
-                throw new \InvalidArgumentException("Asset {$id} has a storage path but no asset store is configured.");
+            if (is_array($asset) && (array_key_exists('storage_path', $asset) || array_key_exists('file', $asset))) {
+                throw new \InvalidArgumentException("Asset {$id} references a stored file but no asset store is configured.");
             }
         }
     }

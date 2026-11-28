@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace PageCarton\Components;
 
+use PageCarton\Assets\AssetManager;
 use PageCarton\Theme\ThemeComponent;
 use PageCarton\Theme\ThemeState;
 
@@ -28,9 +29,9 @@ abstract class AbstractComponent implements ComponentInterface
         if (!is_array($asset)) {
             return $reference;
         }
-        if ($editor && is_file((string) ($asset['storage_path'] ?? ''))) {
-            $mime = (string) ($asset['mime_type'] ?? 'application/octet-stream');
-            return 'data:' . $mime . ';base64,' . base64_encode((string) file_get_contents($asset['storage_path']));
+        $preview = $editor ? AssetManager::previewUrl($asset) : null;
+        if ($preview !== null) {
+            return $preview;
         }
         return (string) ($asset['src'] ?? '');
     }

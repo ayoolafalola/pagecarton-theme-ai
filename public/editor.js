@@ -1,4 +1,48 @@
 const $ = (id) => document.getElementById(id);
+let csrfToken = '';
+const nativeFetch = window.fetch.bind(window);
+// Every state-changing request carries the session's CSRF token.
+window.fetch = (input, init = {}) => {
+  const method = (init.method || 'GET').toUpperCase();
+  if (method !== 'GET' && method !== 'HEAD') {
+    init = { ...init, headers: { ...(init.headers || {}), 'X-CSRF-Token': csrfToken } };
+  }
+  return nativeFetch(input, init);
+};
+async function ensureSession() {
+  const session = await nativeFetch('/api/session').then((response) => response.json());
+  csrfToken = session.csrf_token;
+  if (session.authenticated) return;
+  if (!session.password_required) {
+    throw new Error('Set STUDIO_PASSWORD on the server to use the studio from another machine.');
+  }
+  await new Promise((resolve) => {
+    const overlay = document.createElement('div');
+    overlay.className = 'modal';
+    overlay.innerHTML =
+      '<form class="dialog" style="max-width:360px"><h2>Log in</h2><label for="login-password">Password</label>' +
+      '<input id="login-password" type="password" autocomplete="current-password" required>' +
+      '<p id="login-error" style="color:#b91c1c;min-height:1em"></p><button type="submit">Log in</button></form>';
+    document.body.append(overlay);
+    $('login-password').focus();
+    overlay.querySelector('form').onsubmit = async (event) => {
+      event.preventDefault();
+      const response = await fetch('/api/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password: $('login-password').value }),
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        $('login-error').textContent = data.error?.message || 'Login failed';
+        return;
+      }
+      csrfToken = data.csrf_token;
+      overlay.remove();
+      resolve();
+    };
+  });
+}
 let createMode = 'manual',
   currentTheme = null,
   sectionType = 'hero',
@@ -1596,5 +1640,6 @@ $('create-form').onsubmit = createTheme;
 $('create-modal').addEventListener('click', (event) => {
   if (event.target === $('create-modal')) closeCreate();
 });
-loadCollectionStyles().catch((error) => status(error.message, true));
-refreshThemes().catch((error) => status(error.message, true));
+ensureSession()
+  .then(() => Promise.all([loadCollectionStyles(), refreshThemes()]))
+  .catch((error) => status(error.message, true));

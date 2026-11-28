@@ -77,11 +77,11 @@ final class ThemeServiceTest extends TestCase
     public function testDeletesAThemeAndItsHistoryWhileRetainingUploadedAssets(): void
     {
         $assets = new AssetManager($this->root . '/assets');
-        $assets->import('logo', Fixtures::pixelPng($this->root . '/pixel.png'));
+        $stored = $assets->import('logo', Fixtures::pixelPng($this->root . '/pixel.png'));
         $this->service->delete('acme');
 
         self::assertFalse($this->repository->exists('acme'));
         self::assertDirectoryDoesNotExist($this->root . '/versions/acme');
-        self::assertFileExists($this->root . '/assets/logo.png');
+        self::assertNotNull($assets->pathOf($stored['file']));
     }
 }

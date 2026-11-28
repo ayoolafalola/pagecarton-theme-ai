@@ -14,7 +14,6 @@ final class ExportRenderer
     public function __construct(
         private readonly ComponentRegistry $components = new ComponentRegistry(),
         private readonly DesignCssRenderer $styles = new DesignCssRenderer(),
-        private readonly ?AssetManager $assets = null,
     ) {}
 
     public function render(ThemeState $theme): array
@@ -33,9 +32,6 @@ final class ExportRenderer
 
     public function document(ThemeState $theme, ThemePage $page, bool $editor): string
     {
-        if ($editor) {
-            $theme = $this->withTrustedAssets($theme);
-        }
         $e = fn($v) => htmlspecialchars((string) $v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
         $sections = '';
         foreach ($page->sections as $c) {
@@ -76,26 +72,11 @@ final class ExportRenderer
         if (!is_array($asset)) {
             return $reference;
         }
-        if ($editor && is_file((string) ($asset['storage_path'] ?? ''))) {
-            return 'data:' . ($asset['mime_type'] ?? 'application/octet-stream') . ';base64,' . base64_encode((string) file_get_contents($asset['storage_path']));
+        $preview = $editor ? AssetManager::previewUrl($asset) : null;
+        if ($preview !== null) {
+            return $preview;
         }
         return (string) ($asset['src'] ?? '');
-    }
-
-    /** Editor previews inline files from disk, so only paths inside the asset store may survive; everything else falls back to the asset's src. */
-    private function withTrustedAssets(ThemeState $theme): ThemeState
-    {
-        $safe = $theme->copy();
-        if ($this->assets !== null) {
-            $safe->assets = $this->assets->trusted($safe->assets);
-            return $safe;
-        }
-        foreach ($safe->assets as $id => $asset) {
-            if (is_array($asset)) {
-                unset($safe->assets[$id]['storage_path']);
-            }
-        }
-        return $safe;
     }
 
     private function pageFilename(ThemePage $page): string

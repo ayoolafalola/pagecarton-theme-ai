@@ -19,14 +19,17 @@ final class Html5Compiler
         private readonly InteractiveScriptRenderer $scripts = new InteractiveScriptRenderer(),
         private readonly HtmlFormatter $formatter = new HtmlFormatter(),
     ) {
-        $this->renderer = $renderer ?? new EditorRenderer(assets: $assets);
+        $this->renderer = $renderer ?? new EditorRenderer();
     }
 
     public function compile(ThemeState $theme): array
     {
         $portable = $theme->copy();
+        // A standalone site links each asset by its exported src, never by the editor's preview URL.
         foreach ($portable->assets as &$asset) {
-            unset($asset['storage_path']);
+            if (is_array($asset)) {
+                unset($asset['file']);
+            }
         }
         unset($asset);
         $files = ['assets/css/style.css' => $this->styles->render($portable),'assets/js/script.js' => $this->scripts->render() . "\n"];
