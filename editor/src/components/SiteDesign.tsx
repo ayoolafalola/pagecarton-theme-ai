@@ -1,4 +1,4 @@
-import { queueEdit, theme } from '../store';
+import { dialog, queueEdit, theme } from '../store';
 
 const COLORS: [string, string, string][] = [
   ['primary', 'Primary', '#2563eb'],
@@ -26,6 +26,15 @@ export function SiteDesign() {
         </div>
       </header>
       <div class="fields">
+        <div class="field nav-entry">
+          <span>
+            <strong>Navigation</strong>
+            <span class="muted small">Presets, layout, links and header button</span>
+          </span>
+          <button class="ghost small" onClick={() => (dialog.value = 'navigation')}>
+            Edit
+          </button>
+        </div>
         <fieldset class="field group">
           <legend>Colors</legend>
           <div class="swatches">

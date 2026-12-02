@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace PageCarton\PageCarton;
 
 use PageCarton\Assets\AssetManager;
+use PageCarton\Assets\DemoImages;
 use PageCarton\Renderer\DesignCssRenderer;
 use PageCarton\Renderer\HtmlFormatter;
 use PageCarton\Renderer\InteractiveScriptRenderer;
@@ -42,11 +43,13 @@ final class PageCartonCompiler
                 $files['post-viewer-' . $type . '.html'] = $this->html->format($this->adapter->renderPostViewer($theme, (string) $type));
             }
         }
-        if ($theme->assets !== []) {
+        $files = array_replace($files, DemoImages::export($theme->assets));
+        $stored = DemoImages::withoutDemo($theme->assets);
+        if ($stored !== []) {
             if ($this->assets === null) {
                 throw new \RuntimeException('An AssetManager is required to export theme assets.');
             }
-            $files = array_replace($files, $this->assets->export($theme->assets));
+            $files = array_replace($files, $this->assets->export($stored));
         }
         ksort($files, SORT_STRING);
         $this->validator->validateFiles($files)->throwIfInvalid();

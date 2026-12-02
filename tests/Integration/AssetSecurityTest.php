@@ -6,6 +6,8 @@ namespace PageCarton\Tests\Integration;
 
 use PageCarton\Application\ThemeService;
 use PageCarton\Assets\AssetManager;
+use PageCarton\Assets\DemoImages;
+use PageCarton\PageCarton\PageCartonCompiler;
 use PageCarton\Persistence\JsonThemeStore;
 use PageCarton\Renderer\EditorRenderer;
 use PageCarton\Renderer\Html5Compiler;
@@ -152,5 +154,52 @@ final class AssetSecurityTest extends TestCase
         $service->apply('guarded', [['op' => 'update', 'target' => 'assets.logo', 'value' => $stored]]);
 
         self::assertSame($stored['file'], $service->load('guarded')->assets['logo']['file']);
+    }
+
+    public function testUsesDemoPicturesFromTheLibraryOnly(): void
+    {
+        $service = new ThemeService($this->store, assets: $this->assets);
+        $service->create('demo', Fixtures::theme());
+        $record = DemoImages::record('office.jpg');
+        $theme = $service->apply('demo', [
+            ['op' => 'update', 'target' => 'assets.demo-office', 'value' => $record],
+            ['op' => 'update', 'target' => 'home.hero_01.props.image', 'value' => 'asset:demo-office'],
+        ]);
+
+        self::assertSame('/assets/demo/office.jpg', AssetManager::previewUrl($theme->assets['demo-office']));
+        self::assertStringContainsString('src="/assets/demo/office.jpg"', (new EditorRenderer())->renderPage($theme, $theme->findPage('home')));
+        self::assertArrayHasKey('assets/demo/office.jpg', $this->assets->export($theme->assets));
+
+        $bad = [
+            ['demo' => '../../.env'] + $record,
+            ['demo' => 'secret.txt'] + $record,
+            ['src' => '/etc/passwd'] + $record,
+            ['file' => basename($this->secret)] + $record,
+        ];
+        foreach ([new ThemeService($this->store, assets: $this->assets), new ThemeService($this->store)] as $guarded) {
+            foreach ($bad as $asset) {
+                try {
+                    $guarded->apply('demo', [['op' => 'update', 'target' => 'assets.evil', 'value' => $asset]]);
+                    self::fail('Expected the demo record to be rejected: ' . json_encode($asset));
+                } catch (\InvalidArgumentException) {
+                }
+            }
+        }
+        self::assertArrayNotHasKey('evil', $service->load('demo')->assets);
+    }
+
+    public function testExportsDemoPicturesWithoutAnAssetStore(): void
+    {
+        $data = Fixtures::theme()->toArray();
+        $data['assets'] = ['demo-team' => DemoImages::record('team.jpg')];
+        $data['pages'][0]['sections'][0]['props']['image'] = 'asset:demo-team';
+        $theme = ThemeState::fromArray($data);
+
+        $pagecarton = (new PageCartonCompiler())->compile($theme);
+        $html = (new Html5Compiler())->compile($theme);
+
+        self::assertSame((string) file_get_contents(DemoImages::path('team.jpg')), $pagecarton['assets/demo/team.jpg']);
+        self::assertArrayHasKey('assets/demo/team.jpg', $html);
+        self::assertStringContainsString('src="assets/demo/team.jpg"', $html['index.html']);
     }
 }

@@ -39,9 +39,11 @@ final class HeroComponent extends AbstractComponent
         if (!empty($p['button']['text'])) {
             $body .= '<a class="pc-button" href="' . $this->e($p['button']['url'] ?? '#') . '">' . $this->e($p['button']['text']) . '</a>';
         }
-        if (!empty($p['image'])) {
+        // The image-background layout shows the hero image behind the text instead of below it.
+        $background = $c->variant === 'image-background' && !empty($p['image']) ? (string) $p['image'] : null;
+        if (!empty($p['image']) && $background === null) {
             $body .= '<img class="pc-section-image" src="' . $this->e($this->asset((string) $p['image'], $t, $editor)) . '" alt="' . $this->e($p['image_alt'] ?? '') . '">';
         }
-        return $this->section($c, $body . '</div>', $editor, $t);
+        return $this->section($c, $body . '</div>', $editor, $t, $background);
     }
 }

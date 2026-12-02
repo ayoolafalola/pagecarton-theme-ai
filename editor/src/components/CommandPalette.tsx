@@ -35,7 +35,8 @@ export function CommandPalette() {
         { label: 'Undo', hint: '⌘Z', run: () => void undo() },
         { label: 'Redo', hint: '⇧⌘Z', run: () => void redo() },
         { label: 'Version history', run: () => (dialog.value = 'timeline') },
-        { label: 'Brand, menus & footer', run: () => (dialog.value = 'brand') },
+        { label: 'Navigation & header', run: () => (dialog.value = 'navigation') },
+        { label: 'Brand & footer', run: () => (dialog.value = 'brand') },
         {
           label: 'Toggle HTML5 view',
           run: () => (previewMode.value = previewMode.value === 'html' ? 'editor' : 'html'),

@@ -90,6 +90,10 @@ final class AssetManager
     /** URL the editor serves a stored asset from, or null when the record names no stored file. */
     public static function previewUrl(mixed $asset): ?string
     {
+        $demo = DemoImages::fileOf($asset);
+        if ($demo !== null) {
+            return DemoImages::has($demo) ? '/assets/demo/' . $demo : null;
+        }
         $file = self::fileName($asset);
 
         return $file === null ? null : '/media/' . $file;
@@ -149,6 +153,7 @@ final class AssetManager
      */
     public function assertValid(array $assets): void
     {
+        DemoImages::assertValid($assets);
         foreach ($assets as $id => $asset) {
             if (!is_array($asset)) {
                 continue;
@@ -166,13 +171,15 @@ final class AssetManager
     }
 
     /**
+     * Demo pictures are included from the bundled library.
+     *
      * @param array<string,mixed> $assets
      * @return array<string,string> export path => file contents
      */
     public function export(array $assets): array
     {
-        $files = [];
-        foreach (self::normalize($assets) as $id => $asset) {
+        $files = DemoImages::export($assets);
+        foreach (DemoImages::withoutDemo(self::normalize($assets)) as $id => $asset) {
             $path = $this->pathOf((string) ($asset['file'] ?? ''));
             if ($path === null) {
                 throw new \RuntimeException("Invalid stored asset: {$id}");

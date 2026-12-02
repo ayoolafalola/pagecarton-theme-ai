@@ -183,6 +183,20 @@ final class ApiTest extends TestCase
         self::assertSame('template', $this->get('/api/themes/shop/history')->data()['history'][0]['meta']['source']);
     }
 
+    public function testListsTemplateCategoriesDemoPicturesAndNavigationStyles(): void
+    {
+        $templates = $this->get('/api/templates')->data();
+        self::assertSame([true, true, true, true, true], array_column($templates['categories'], 'available'));
+        self::assertStringStartsWith('/assets/demo/', $templates['templates'][0]['image']);
+
+        $images = $this->get('/api/demo-images')->data()['images'];
+        self::assertContains('office.jpg', array_column($images, 'file'));
+
+        $navigation = $this->get('/api/navigation-styles')->data();
+        self::assertContains('split', array_column($navigation['presets'], 'id'));
+        self::assertContains('centered', array_column($navigation['layouts'], 'value'));
+    }
+
     public function testStyleSuggestionsKeepOnlyStyleChanges(): void
     {
         $this->aiWillReturn([

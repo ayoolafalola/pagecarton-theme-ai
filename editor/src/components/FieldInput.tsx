@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
-import { postTypes, reportError, styleCatalog, theme, uploadAsset } from '../store';
-import type { FieldSpec } from '../types';
+import { api } from '../api';
+import { assetPreviewUrl, postTypes, reportError, styleCatalog, theme, uploadAsset, addDemoPicture } from '../store';
+import type { DemoImage, FieldSpec } from '../types';
 
 interface Props {
   field: FieldSpec;
@@ -208,7 +209,8 @@ function AssetField({
   onChange: (value: unknown) => void;
 }) {
   const [busy, setBusy] = useState(false);
-  const assets = Object.entries(theme.value?.assets ?? {});
+  const [picking, setPicking] = useState(false);
+  const assets = Object.entries(theme.value?.assets ?? {}).filter(([, asset]) => asset.type !== 'font');
   return (
     <div class="field">
       {label}
@@ -221,22 +223,28 @@ function AssetField({
         >
           None
         </button>
-        {assets.map(([assetId, asset]) => (
-          <button
-            key={assetId}
-            class={`asset-tile ${value === `asset:${assetId}` ? 'active' : ''}`}
-            role="radio"
-            aria-checked={value === `asset:${assetId}`}
-            title={asset.alt || assetId}
-            onClick={() => onChange(`asset:${assetId}`)}
-          >
-            {asset.file ? (
-              <img src={`/media/${asset.file}`} alt={asset.alt || assetId} />
-            ) : (
-              <span>{asset.alt || assetId}</span>
-            )}
-          </button>
-        ))}
+        {assets.map(([assetId, asset]) => {
+          const url = assetPreviewUrl(asset);
+          return (
+            <button
+              key={assetId}
+              class={`asset-tile ${value === `asset:${assetId}` ? 'active' : ''}`}
+              role="radio"
+              aria-checked={value === `asset:${assetId}`}
+              title={asset.alt || assetId}
+              onClick={() => onChange(`asset:${assetId}`)}
+            >
+              {url ? <img src={url} alt={asset.alt || assetId} /> : <span>{asset.alt || assetId}</span>}
+            </button>
+          );
+        })}
+        <button
+          class={`asset-tile upload ${picking ? 'active' : ''}`}
+          aria-expanded={picking}
+          onClick={() => setPicking(!picking)}
+        >
+          Demo pictures
+        </button>
         <label class={`asset-tile upload ${busy ? 'busy' : ''}`}>
           {busy ? 'Uploading…' : '+ Upload'}
           <input
@@ -259,6 +267,60 @@ function AssetField({
           />
         </label>
       </div>
+      {picking && (
+        <DemoPicker
+          onPick={async (picture) => {
+            const reference = await addDemoPicture(picture);
+            if (reference) {
+              onChange(reference);
+              setPicking(false);
+            }
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+let demoLibrary: Promise<DemoImage[]> | null = null;
+
+/** The bundled demo photo library, filterable by topic. */
+function DemoPicker({ onPick }: { onPick: (picture: DemoImage) => void }) {
+  const [pictures, setPictures] = useState<DemoImage[]>([]);
+  const [tag, setTag] = useState('');
+  useEffect(() => {
+    demoLibrary ??= api.demoImages().then((data) => data.images);
+    demoLibrary.then(setPictures, (error) => {
+      demoLibrary = null;
+      reportError(error);
+    });
+  }, []);
+  const tags = [...new Set(pictures.flatMap((picture) => picture.tags))].sort();
+  const shown = tag ? pictures.filter((picture) => picture.tags.includes(tag)) : pictures;
+  return (
+    <div class="demo-picker" role="group" aria-label="Demo pictures">
+      <select aria-label="Topic" value={tag} onChange={(event) => setTag(event.currentTarget.value)}>
+        <option value="">All topics</option>
+        {tags.map((item) => (
+          <option key={item} value={item}>
+            {item}
+          </option>
+        ))}
+      </select>
+      <div class="asset-grid">
+        {shown.map((picture) => (
+          <button
+            key={picture.file}
+            class="asset-tile"
+            title={picture.label}
+            aria-label={`Use demo picture: ${picture.label}`}
+            onClick={() => onPick(picture)}
+          >
+            <img src={picture.url} alt="" loading="lazy" />
+          </button>
+        ))}
+      </div>
+      <p class="hint">Free stock photos bundled with the studio. Exports include only the pictures you use.</p>
     </div>
   );
 }

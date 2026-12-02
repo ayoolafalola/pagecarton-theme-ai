@@ -8,6 +8,7 @@ use PageCarton\AI\ThemeEditor;
 use PageCarton\Application\Exception\NotFoundException;
 use PageCarton\Application\Exception\VersionConflictException;
 use PageCarton\Assets\AssetManager;
+use PageCarton\Assets\DemoImages;
 use PageCarton\Operations\OperationApplier;
 use PageCarton\PageCarton\PageCartonCompiler;
 use PageCarton\Persistence\ThemeStore;
@@ -178,6 +179,7 @@ final class ThemeService
     /** Stored files are server-owned: reject asset records that set a server path or name a file the store does not hold. */
     private function guardAssets(ThemeState $theme): void
     {
+        DemoImages::assertValid($theme->assets);
         if ($this->assets !== null) {
             $this->assets->assertValid($theme->assets);
 

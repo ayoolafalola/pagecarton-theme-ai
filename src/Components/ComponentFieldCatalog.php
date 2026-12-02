@@ -70,6 +70,8 @@ final class ComponentFieldCatalog
         'autoplay' => ['label' => 'Autoplay', 'type' => 'boolean', 'group' => 'style'],
         'interval' => ['label' => 'Seconds per slide', 'type' => 'number', 'min' => 2000, 'max' => 20000, 'step' => 500, 'group' => 'style'],
         'category' => null,
+        'preview_photos' => null,
+        'preview_titles' => null,
     ];
 
     public function __construct(private readonly ComponentRegistry $components = new ComponentRegistry()) {}

@@ -10,6 +10,10 @@ final class InteractiveScriptRenderer
     {
         return <<<'JS'
 document.addEventListener('DOMContentLoaded',()=>{
+ document.querySelectorAll('[data-pc-menu-toggle]').forEach(button=>{
+  if(button.dataset.pcReady==='1')return;button.dataset.pcReady='1';
+  button.addEventListener('click',()=>{const header=button.closest('.pc-header');if(!header)return;const open=!header.classList.contains('is-open');header.classList.toggle('is-open',open);button.setAttribute('aria-expanded',open?'true':'false')});
+ });
  document.querySelectorAll('[data-pc-interactive]').forEach(root=>{
   if(root.dataset.pcReady==='1')return;root.dataset.pcReady='1';
   const track=root.querySelector('[data-pc-track]'),items=track?[...track.querySelectorAll('.pc-card')]:[];

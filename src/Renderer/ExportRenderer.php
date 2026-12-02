@@ -58,8 +58,11 @@ final class ExportRenderer
         foreach ($footer['columns'] ?? [] as $column) {
             $columns .= '<div><h3>' . $e($column['title'] ?? '') . '</h3><p>' . $e($column['content'] ?? '') . '</p></div>';
         }
+        $headerClass = NavigationStyle::headerClass($theme->design);
+        $toggle = NavigationStyle::toggle();
+        $button = NavigationStyle::button($theme->design, fn(string $url) => $url);
         $script = $editor ? '<script>' . (new InteractiveScriptRenderer())->render() . '</script>' : '<script src="' . $prefix . 'assets/js/script.js"></script>';
-        return "<!DOCTYPE html>\n<html lang=\"{$lang}\"><head><meta charset=\"UTF-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\"><title>{$title} | {$site}</title>{$faviconTag}{$style}</head><body><header class=\"pc-header\"><div class=\"container\"><a href=\"/\" class=\"site-logo\">{$brand}</a><nav>{$nav}</nav></div></header><main>{$sections}</main><footer class=\"pc-footer\"><div class=\"container\"><div class=\"pc-footer-columns\">{$columns}</div>{$footerText}</div></footer>{$script}</body></html>";
+        return "<!DOCTYPE html>\n<html lang=\"{$lang}\"><head><meta charset=\"UTF-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\"><title>{$title} | {$site}</title>{$faviconTag}{$style}</head><body><header class=\"{$headerClass}\"><div class=\"container\"><a href=\"/\" class=\"site-logo\">{$brand}</a>{$toggle}<nav>{$nav}</nav>{$button}</div></header><main>{$sections}</main><footer class=\"pc-footer\"><div class=\"container\"><div class=\"pc-footer-columns\">{$columns}</div>{$footerText}</div></footer>{$script}</body></html>";
     }
 
     private function asset(string $reference, ThemeState $theme, bool $editor): string

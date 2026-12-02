@@ -2,7 +2,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { api, urls } from '../api';
 import { dialog, openTheme, refreshThemes, session } from '../store';
 import { blankTheme, titleCase } from '../templates';
-import type { Template } from '../types';
+import type { Template, TemplateCategory } from '../types';
 import { Dialog } from './Dialog';
 
 type Mode = 'template' | 'ai' | 'blank';
@@ -20,6 +20,8 @@ export function CreateTheme() {
   const aiReady = Boolean(session.value?.ai.configured);
   const [mode, setMode] = useState<Mode>('template');
   const [templates, setTemplates] = useState<Template[]>([]);
+  const [categories, setCategories] = useState<TemplateCategory[]>([]);
+  const [category, setCategory] = useState('ecommerce');
   const [template, setTemplate] = useState('');
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
@@ -31,9 +33,9 @@ export function CreateTheme() {
   useEffect(() => {
     api.templates().then(
       (data) => {
-        const shop = data.templates.filter((item) => item.category === 'ecommerce');
-        setTemplates(shop);
-        setTemplate((current) => current || shop[0]?.id || '');
+        setTemplates(data.templates);
+        setCategories(data.categories.filter((item) => item.available));
+        setTemplate((current) => current || data.templates.find((item) => item.category === 'ecommerce')?.id || '');
       },
       (failure) => setError(failure.message),
     );
@@ -46,7 +48,7 @@ export function CreateTheme() {
     const named = prompt.match(/(?:for|called|named)\s+(?:a|an|the)?\s*([^,.!?]+)/i)?.[1];
     if (mode === 'ai' && named)
       return titleCase(named.replace(/\b(?:website|site|theme)\b.*$/i, '').trim()) || 'My Website';
-    if (mode === 'template' && chosen) return `${chosen.name} Store`;
+    if (mode === 'template' && chosen) return chosen.category === 'ecommerce' ? `${chosen.name} Store` : chosen.name;
     return 'My Website';
   };
   const themeIdFor = (site: string) => `${slugify(site).slice(0, 48) || 'theme'}-${Date.now().toString(36).slice(-6)}`;
@@ -135,30 +137,47 @@ export function CreateTheme() {
         </button>
       </div>
       {mode === 'template' && (
-        <div class="template-grid" role="radiogroup" aria-label="Templates">
-          {templates.map((item) => (
+        <div class="chips" role="tablist" aria-label="Template categories">
+          {categories.map((item) => (
             <button
               key={item.id}
-              role="radio"
-              aria-checked={template === item.id}
-              class={`template-card ${template === item.id ? 'active' : ''}`}
-              style={{ '--accent': item.accent, '--surface': item.background }}
-              onClick={() => setTemplate(item.id)}
+              role="tab"
+              aria-selected={category === item.id}
+              class={`chip ${category === item.id ? 'active' : ''}`}
+              onClick={() => {
+                setCategory(item.id);
+                setTemplate(templates.find((other) => other.category === item.id)?.id ?? '');
+              }}
             >
-              <span class="template-thumb" aria-hidden="true">
-                <span class="bar" />
-                <span class="hero-block" />
-                <span class="cards">
-                  <i />
-                  <i />
-                  <i />
-                </span>
-              </span>
-              <strong>{item.name}</strong>
-              <span>{item.description}</span>
-              <span class="muted small">{item.pages} pages</span>
+              {item.name} <span class="muted">{item.count}</span>
             </button>
           ))}
+        </div>
+      )}
+      {mode === 'template' && (
+        <div class="template-grid" role="radiogroup" aria-label="Templates">
+          {templates
+            .filter((item) => item.category === category)
+            .map((item) => (
+              <button
+                key={item.id}
+                role="radio"
+                aria-checked={template === item.id}
+                class={`template-card ${template === item.id ? 'active' : ''}`}
+                style={{ '--accent': item.accent, '--surface': item.background }}
+                onClick={() => setTemplate(item.id)}
+              >
+                <span class="template-thumb" aria-hidden="true">
+                  <span class="bar" />
+                  <img src={item.image} alt="" loading="lazy" />
+                </span>
+                <strong>{item.name}</strong>
+                <span>{item.description}</span>
+                <span class="muted small">
+                  {item.pages} pages · {item.navigation} navigation
+                </span>
+              </button>
+            ))}
         </div>
       )}
       {mode === 'ai' && (

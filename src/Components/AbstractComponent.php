@@ -53,7 +53,8 @@ abstract class AbstractComponent implements ComponentInterface
         return '<div class="pc-interactive" data-pc-interactive="' . $display . '" data-pc-autoplay="' . ($autoplay ? 'true' : 'false') . '" data-pc-interval="' . $interval . '" tabindex="0"><div class="pc-slider-controls"><button type="button" data-pc-previous aria-label="Previous">←</button><button type="button" data-pc-next aria-label="Next">→</button></div>' . $track . '<div class="pc-slider-dots" data-pc-dots></div></div>';
     }
 
-    protected function section(ThemeComponent $c, string $body, bool $editor, ?ThemeState $theme = null): string
+    /** @param string|null $image an image reference that replaces the section's own background image */
+    protected function section(ThemeComponent $c, string $body, bool $editor, ?ThemeState $theme = null, ?string $image = null): string
     {
         $variant = $c->variant ? ' pc-' . $this->e($c->variant) : '';
         $attrs = $editor ? ' data-pc-id="' . $this->e($c->id) . '" data-pc-type="' . $this->e($c->type) . '"' : ' data-pc-section-name="' . $this->e($c->id) . '"';
@@ -65,8 +66,10 @@ abstract class AbstractComponent implements ComponentInterface
         $alignment = in_array($style['alignment'] ?? '', ['left','center','right'], true) ? $style['alignment'] : 'left';
         $spacing = in_array($style['spacing'] ?? '', ['compact','standard','spacious'], true) ? $style['spacing'] : 'standard';
         $background = preg_match('/^(#[0-9a-f]{3,8}|[a-z]+)$/i', (string) ($style['background'] ?? '')) ? (string) $style['background'] : '';
-        $backgroundImage = $theme && ($style['background_image'] ?? '') !== '' ? $this->asset((string) $style['background_image'], $theme, $editor) : '';
-        $attrs .= ' data-spacing="' . $spacing . '" style="--pc-align:' . $alignment . ($background !== '' ? ';--pc-section-bg:' . $this->e($background) : '') . ($backgroundImage !== '' ? ';background-image:linear-gradient(#0003,#0003),url(\'' . $this->e($backgroundImage) . '\');background-size:cover;background-position:center' : '') . '"';
+        $imageReference = $image ?? (string) ($style['background_image'] ?? '');
+        $backgroundImage = $theme && $imageReference !== '' ? $this->asset($imageReference, $theme, $editor) : '';
+        $shade = $c->variant === 'image-background' ? '#0f172acc,#0f172a66' : '#0003,#0003';
+        $attrs .= ' data-spacing="' . $spacing . '" style="--pc-align:' . $alignment . ($background !== '' ? ';--pc-section-bg:' . $this->e($background) : '') . ($backgroundImage !== '' ? ';background-image:linear-gradient(' . $shade . '),url(\'' . $this->e($backgroundImage) . '\');background-size:cover;background-position:center' : '') . '"';
         return '<section' . $attrs . ' class="pc-section pc-' . $this->e($c->type) . $variant . '"><div class="container">' . $body . '</div></section>' . "\n";
     }
 }

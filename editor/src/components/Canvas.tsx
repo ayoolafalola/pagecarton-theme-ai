@@ -3,6 +3,7 @@ import { urls } from '../api';
 import {
   canvasKey,
   canvasSource,
+  dialog,
   device,
   duplicateSection,
   moveSection,
@@ -44,7 +45,9 @@ const EDITOR_CSS = `
 .pc-tools{position:absolute;z-index:9999;top:8px;right:8px;display:none;gap:4px;padding:4px;background:#111827;border-radius:8px;box-shadow:0 8px 24px #0004;font:12px system-ui}
 .pc-tools button{border:0;border-radius:5px;background:#374151;color:#fff;padding:6px 8px;font:inherit;cursor:pointer}
 .pc-tools button:hover{background:#6d28d9}
-[data-pc-id]:hover>.pc-tools,[data-pc-id].pc-selected>.pc-tools{display:flex}`;
+[data-pc-id]:hover>.pc-tools,[data-pc-id].pc-selected>.pc-tools{display:flex}
+.pc-header{cursor:pointer}
+.pc-header:hover{outline:2px solid #8b5cf6;outline-offset:-2px}`;
 
 export function Canvas() {
   const frame = useRef<HTMLIFrameElement>(null);
@@ -81,6 +84,11 @@ export function Canvas() {
     const style = doc.createElement('style');
     style.textContent = EDITOR_CSS;
     doc.head.append(style);
+    // Clicking the header (outside its links and menu button) opens the navigation settings.
+    doc.querySelector('.pc-header')?.addEventListener('click', (event) => {
+      if ((event.target as HTMLElement).closest('a, button')) return;
+      dialog.value = 'navigation';
+    });
     doc.querySelectorAll<HTMLElement>('[data-pc-id]').forEach((node) => {
       const id = node.dataset.pcId ?? '';
       const section = page.value?.sections.find((item) => item.id === id);

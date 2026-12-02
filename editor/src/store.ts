@@ -1,8 +1,18 @@
 import { computed, signal } from '@preact/signals';
 import { ApiError, api, setCsrfToken } from './api';
-import type { ComponentSpec, Operation, Section, Session, StyleCatalog, ThemeState, ThemeSummary } from './types';
+import type {
+  Asset,
+  ComponentSpec,
+  DemoImage,
+  Operation,
+  Section,
+  Session,
+  StyleCatalog,
+  ThemeState,
+  ThemeSummary,
+} from './types';
 
-export type Dialog = null | 'create' | 'sections' | 'brand' | 'logs' | 'timeline' | 'palette' | 'delete';
+export type Dialog = null | 'create' | 'sections' | 'brand' | 'navigation' | 'logs' | 'timeline' | 'palette' | 'delete';
 export type CanvasSource = { kind: 'theme' } | { kind: 'url'; url: string; label: string };
 
 export const session = signal<Session | null>(null);
@@ -246,6 +256,31 @@ export function slug(value: string): string {
 }
 
 /** Uploads an image to the theme and returns its asset reference, e.g. "asset:logo-lx2". */
+/** Adds a bundled demo picture to the theme (once) and returns its reference for an image field. */
+export async function addDemoPicture(picture: DemoImage): Promise<string | null> {
+  const id = `demo-${picture.file.replace(/\.[^.]+$/, '')}`;
+  if (theme.value?.assets[id]?.demo === picture.file) return `asset:${id}`;
+  const record = {
+    type: 'image',
+    demo: picture.file,
+    src: `assets/demo/${picture.file}`,
+    mime_type: 'image/jpeg',
+    alt: picture.label,
+  };
+  const saved = await applyOperations(
+    [{ op: 'update', target: `assets.${id}`, value: record }],
+    `Added demo picture ${picture.label}`,
+  );
+  return saved ? `asset:${id}` : null;
+}
+
+/** Image URL the editor shows for an asset record. */
+export function assetPreviewUrl(asset: Asset | undefined): string | null {
+  if (asset?.demo) return `/assets/demo/${asset.demo}`;
+  if (asset?.file) return `/media/${asset.file}`;
+  return null;
+}
+
 export async function uploadAsset(file: File, alt: string): Promise<string> {
   await flushEdits();
   const id = `${slug(file.name.replace(/\.[^.]+$/, '')).slice(0, 40)}-${Date.now().toString(36)}`;

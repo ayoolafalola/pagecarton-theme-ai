@@ -1,16 +1,13 @@
 import { useState } from 'preact/hooks';
 import { applyOperations, dialog, reportError, theme, uploadAsset } from '../store';
-import type { NavItem, Operation } from '../types';
+import type { Operation } from '../types';
 import { Dialog } from './Dialog';
 
 type Column = { title: string; content: string };
 
-/** Logo, favicon, navigation links, the PageCarton menu, and footer text and columns. */
+/** Logo, favicon, and footer text and columns. Navigation has its own dialog. */
 export function BrandDialog() {
   const current = theme.value!;
-  const [nav, setNav] = useState<NavItem[]>(structuredClone(current.navigation));
-  const [dynamicMenu, setDynamicMenu] = useState<boolean>(current.settings?.navigation?.dynamic_menu ?? true);
-  const [menuName, setMenuName] = useState<string>(current.settings?.navigation?.menu_name ?? '');
   const [footerText, setFooterText] = useState<string>(current.settings?.footer?.text ?? '');
   const [columns, setColumns] = useState<Column[]>(structuredClone(current.settings?.footer?.columns ?? []));
   const [logo, setLogo] = useState<File | null>(null);
@@ -26,13 +23,10 @@ export function BrandDialog() {
       if (favicon)
         operations.push({ op: 'update', target: 'design.brand.favicon', value: await uploadAsset(favicon, 'Favicon') });
       operations.push(
-        { op: 'update', target: 'navigation.all', value: nav.filter((item) => item.label.trim()) },
-        { op: 'update', target: 'settings.navigation.dynamic_menu', value: dynamicMenu },
-        { op: 'update', target: 'settings.navigation.menu_name', value: menuName.trim() },
         { op: 'update', target: 'settings.footer.text', value: footerText },
         { op: 'update', target: 'settings.footer.columns', value: columns.filter((column) => column.title.trim()) },
       );
-      if (await applyOperations(operations, 'Updated brand, menus and footer')) close();
+      if (await applyOperations(operations, 'Updated brand and footer')) close();
     } catch (error) {
       reportError(error);
     } finally {
@@ -40,10 +34,9 @@ export function BrandDialog() {
     }
   };
 
-  const pagePaths = current.pages.map((item) => item.path);
   return (
     <Dialog
-      title="Brand, menus & footer"
+      title="Brand & footer"
       wide
       onClose={close}
       footer={
@@ -77,69 +70,13 @@ export function BrandDialog() {
           />
         </div>
       </div>
-      <fieldset class="field group">
-        <legend>Navigation links</legend>
-        <datalist id="page-paths">
-          {pagePaths.map((path) => (
-            <option key={path} value={path} />
-          ))}
-        </datalist>
-        {nav.map((item, index) => (
-          <div class="row-editor" key={index}>
-            <input
-              aria-label="Link label"
-              placeholder="Label"
-              value={item.label}
-              onInput={(event) =>
-                setNav(nav.map((other, i) => (i === index ? { ...other, label: event.currentTarget.value } : other)))
-              }
-            />
-            <input
-              aria-label="Link path"
-              placeholder="/about"
-              list="page-paths"
-              value={item.path}
-              onInput={(event) =>
-                setNav(nav.map((other, i) => (i === index ? { ...other, path: event.currentTarget.value } : other)))
-              }
-            />
-            <button
-              class="icon"
-              aria-label="Move link up"
-              disabled={index === 0}
-              onClick={() => setNav(swap(nav, index, index - 1))}
-            >
-              ↑
-            </button>
-            <button class="icon" aria-label="Remove link" onClick={() => setNav(nav.filter((_, i) => i !== index))}>
-              ×
-            </button>
-          </div>
-        ))}
-        <button class="ghost small" onClick={() => setNav([...nav, { label: '', path: '' }])}>
-          + Add link
+      <p class="hint">
+        Links and the header design are in{' '}
+        <button class="link" onClick={() => (dialog.value = 'navigation')}>
+          Navigation
         </button>
-        <div class="field checkbox">
-          <input
-            id="dynamic-menu"
-            type="checkbox"
-            checked={dynamicMenu}
-            onChange={(event) => setDynamicMenu(event.currentTarget.checked)}
-          />
-          <label for="dynamic-menu">Let PageCarton administrators add more menu links</label>
-        </div>
-        {dynamicMenu && (
-          <div class="field">
-            <label for="menu-name">PageCarton menu name (optional)</label>
-            <input
-              id="menu-name"
-              placeholder="Leave blank for the default menu"
-              value={menuName}
-              onInput={(event) => setMenuName(event.currentTarget.value)}
-            />
-          </div>
-        )}
-      </fieldset>
+        .
+      </p>
       <fieldset class="field group">
         <legend>Footer</legend>
         <label for="footer-text">Footer text</label>
@@ -181,10 +118,4 @@ export function BrandDialog() {
       </fieldset>
     </Dialog>
   );
-}
-
-function swap<T>(items: T[], a: number, b: number): T[] {
-  const copy = [...items];
-  [copy[a], copy[b]] = [copy[b], copy[a]];
-  return copy;
 }

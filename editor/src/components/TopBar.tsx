@@ -128,8 +128,13 @@ export function TopBar() {
         {menu === 'more' && (
           <div class="menu right" role="menu" onClick={() => setMenu('')}>
             {current && (
+              <button role="menuitem" onClick={() => (dialog.value = 'navigation')}>
+                Navigation & header
+              </button>
+            )}
+            {current && (
               <button role="menuitem" onClick={() => (dialog.value = 'brand')}>
-                Brand, menus & footer
+                Brand & footer
               </button>
             )}
             <button role="menuitem" onClick={() => (dialog.value = 'logs')}>

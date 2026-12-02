@@ -66,8 +66,21 @@ final class EditorRenderingTest extends TestCase
         $theme->findComponent('services', 'services_01')->props['style'] = 'slideshow-cinematic';
         $html = $this->render($theme, 'services');
 
-        self::assertStringContainsString('/assets/demo/architecture.jpg', $html);
+        self::assertStringContainsString('/assets/demo/meeting.jpg', $html, 'services preview with team photos');
         self::assertStringContainsString('pc-style-slideshow-cinematic', $html);
+    }
+
+    public function testCollectionPreviewsUseTheirOwnPhotosAndTitles(): void
+    {
+        $theme = Fixtures::theme();
+        $theme->findComponent('services', 'services_01')->props['style'] = 'cards-image';
+        $theme->findComponent('services', 'services_01')->props['preview_photos'] = ['coffee.jpg', '../../etc/passwd'];
+        $theme->findComponent('services', 'services_01')->props['preview_titles'] = ['Barista training'];
+        $html = $this->render($theme, 'services');
+
+        self::assertStringContainsString('/assets/demo/coffee.jpg', $html);
+        self::assertStringNotContainsString('passwd', $html, 'only library photos are used');
+        self::assertStringContainsString('<h3>Barista training</h3>', $html);
     }
 
     public function testRendersOptionalCollectionLabelsOnlyWhenPopulated(): void

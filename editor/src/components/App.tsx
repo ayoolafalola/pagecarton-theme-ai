@@ -13,6 +13,7 @@ import {
 } from '../store';
 import { AIDock } from './AIDock';
 import { BrandDialog } from './BrandDialog';
+import { NavigationDialog } from './NavigationDialog';
 import { Canvas } from './Canvas';
 import { CommandPalette } from './CommandPalette';
 import { ConflictBanner } from './ConflictBanner';
@@ -89,6 +90,7 @@ export function App() {
       {dialog.value === 'create' && <CreateTheme />}
       {dialog.value === 'sections' && <SectionGallery />}
       {dialog.value === 'brand' && <BrandDialog />}
+      {dialog.value === 'navigation' && <NavigationDialog />}
       {dialog.value === 'logs' && <LogsDialog />}
       {dialog.value === 'timeline' && <Timeline />}
       {dialog.value === 'palette' && <CommandPalette />}

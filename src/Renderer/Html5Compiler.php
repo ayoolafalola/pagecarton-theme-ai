@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace PageCarton\Renderer;
 
 use PageCarton\Assets\AssetManager;
+use PageCarton\Assets\DemoImages;
 use PageCarton\Theme\ThemePage;
 use PageCarton\Theme\ThemeState;
 
@@ -28,23 +29,30 @@ final class Html5Compiler
         // A standalone site links each asset by its exported src, never by the editor's preview URL.
         foreach ($portable->assets as &$asset) {
             if (is_array($asset)) {
-                unset($asset['file']);
+                unset($asset['file'], $asset['demo']);
             }
         }
         unset($asset);
         $files = ['assets/css/style.css' => $this->styles->render($portable),'assets/js/script.js' => $this->scripts->render() . "\n"];
-        $demoDirectory = dirname(__DIR__, 2) . '/public/assets/demo';
-        foreach (glob($demoDirectory . '/*.jpg') ?: [] as $photo) {
-            $files['assets/demo/' . basename($photo)] = (string) file_get_contents($photo);
-        }
+        $demo = [];
         foreach ($portable->pages as $page) {
-            $files[$this->filename($page)] = $this->standaloneDocument($portable, $page);
+            $html = $this->standaloneDocument($portable, $page);
+            $files[$this->filename($page)] = $html;
+            // Only the demo photos the pages show (collection samples and demo pictures) are bundled.
+            preg_match_all('#assets/demo/([A-Za-z0-9_-]+\.jpg)#', $html, $matches);
+            foreach ($matches[1] as $name) {
+                if (DemoImages::has($name)) {
+                    $demo[$name] = true;
+                }
+            }
         }
-        if ($theme->assets !== []) {
+        $files = array_replace($files, DemoImages::files(array_keys($demo)), DemoImages::export($theme->assets));
+        $stored = DemoImages::withoutDemo($theme->assets);
+        if ($stored !== []) {
             if ($this->assets === null) {
                 throw new \RuntimeException('An AssetManager is required to export HTML assets.');
             }
-            $files = array_replace($files, $this->assets->export($theme->assets));
+            $files = array_replace($files, $this->assets->export($stored));
         }
         ksort($files, SORT_STRING);
         return $files;

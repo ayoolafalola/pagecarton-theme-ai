@@ -1,12 +1,15 @@
 import type {
   AILogSummary,
   ComponentSpec,
+  DemoImage,
   HistoryEntry,
+  NavigationCatalog,
   Operation,
   Proposal,
   Session,
   StyleCatalog,
   Template,
+  TemplateCategory,
   ThemeState,
   ThemeSummary,
 } from './types';
@@ -61,7 +64,9 @@ export const api = {
   components: () =>
     call<{ components: Record<string, ComponentSpec>; post_types: Record<string, string> }>('GET', '/api/components'),
   collectionStyles: () => call<StyleCatalog>('GET', '/api/collection-styles'),
-  templates: () => call<{ templates: Template[] }>('GET', '/api/templates'),
+  templates: () => call<{ categories: TemplateCategory[]; templates: Template[] }>('GET', '/api/templates'),
+  demoImages: () => call<{ images: DemoImage[] }>('GET', '/api/demo-images'),
+  navigationStyles: () => call<NavigationCatalog>('GET', '/api/navigation-styles'),
   logs: () => call<{ logs: AILogSummary[] }>('GET', '/api/ai-logs'),
   log: (id: string) => call<Record<string, unknown>>('GET', `/api/ai-logs/${encodeURIComponent(id)}`),
 
@@ -77,6 +82,8 @@ export const api = {
     call<ThemeState>('POST', `${theme(id)}/operations`, { operations, expected_version, summary }),
   undo: (id: string, expected_version: number) => call<ThemeState>('POST', `${theme(id)}/undo`, { expected_version }),
   redo: (id: string, expected_version: number) => call<ThemeState>('POST', `${theme(id)}/redo`, { expected_version }),
+  designPreview: (id: string, operations: Operation[], page: string) =>
+    call<string>('POST', `${theme(id)}/design-preview`, { operations, page }),
   history: (id: string) => call<{ history: HistoryEntry[] }>('GET', `${theme(id)}/history`),
   restore: (id: string, version: number, expected_version: number) =>
     call<ThemeState>('POST', `${theme(id)}/versions/${version}/restore`, { expected_version }),

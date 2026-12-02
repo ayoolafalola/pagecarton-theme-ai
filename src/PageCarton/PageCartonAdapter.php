@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace PageCarton\PageCarton;
 
 use PageCarton\Components\ComponentRegistry;
+use PageCarton\Renderer\NavigationStyle;
 use PageCarton\Theme\ThemeComponent;
 use PageCarton\Theme\ThemePage;
 use PageCarton\Theme\ThemeState;
@@ -210,7 +211,7 @@ final class PageCartonAdapter
             $columns .= '<div><h3>' . $this->e($column['title'] ?? '') . '</h3><p>' . $this->e($column['content'] ?? '') . '</p></div>';
         }
         $footerText = $this->e($footer['text'] ?? '© {Organization Name}. All rights reserved.');
-        return '<!DOCTYPE html><html lang="' . $lang . '"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>' . $this->e($title) . ' | ' . $site . '</title>' . $faviconTag . $deps['css'] . '<link rel="stylesheet" href="assets/css/style.css"></head><body><header class="pc-header"><div class="container"><a href="index.html" class="site-logo">' . $brand . '</a>' . $nav . '</div></header>' . $content . '<footer class="pc-footer"><div class="container"><div class="pc-footer-columns">' . $columns . '</div>' . $footerText . '</div></footer>' . $deps['js'] . '<script src="assets/js/script.js"></script></body></html>';
+        return '<!DOCTYPE html><html lang="' . $lang . '"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>' . $this->e($title) . ' | ' . $site . '</title>' . $faviconTag . $deps['css'] . '<link rel="stylesheet" href="assets/css/style.css"></head><body><header class="' . NavigationStyle::headerClass($theme->design) . '"><div class="container"><a href="index.html" class="site-logo">' . $brand . '</a>' . NavigationStyle::toggle() . $nav . NavigationStyle::button($theme->design, fn(string $url) => $this->routeHref($url)) . '</div></header>' . $content . '<footer class="pc-footer"><div class="container"><div class="pc-footer-columns">' . $columns . '</div>' . $footerText . '</div></footer>' . $deps['js'] . '<script src="assets/js/script.js"></script></body></html>';
     }
 
     private function routeHref(string $route): string

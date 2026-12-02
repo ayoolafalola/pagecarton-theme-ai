@@ -14,6 +14,8 @@ php -S 127.0.0.1:8080 -t public public/index.php
 
 Open http://127.0.0.1:8080 and create a theme from a ready-made template, from a description (with AI configured), or from blank pages.
 
+There are 16 ready-made templates across five categories: Ecommerce (Modern Marketplace, Luxe Boutique, Bold Retail, Fresh Market), Blog (Quiet Journal, Wanderlust, Kitchen Notes), Corporate (Summit Consulting, Apex Technologies, Atelier Architects), Personal (Creative Portfolio, Lens & Light, Developer Profile) and Sales / Landing Page (Product Launch, SaaS Starter, Table & Co). Each is a complete multi-page site with demo pictures and a navigation preset, and exports without further editing.
+
 ### Settings
 
 All settings are environment variables read by the server:
@@ -35,6 +37,8 @@ Data lives in `var/`. On first start with SQLite, existing JSON themes and their
 - **Canvas:** click a section to select it, click a headline to edit it in place, and use the hover toolbar to move, duplicate or delete.
 - **Left rail:** the page's sections (drag to reorder), the section gallery, and adding pages.
 - **Right panel:** the selected section's Content and Style fields, or the site's colors, fonts and spacing when nothing is selected. Changes save automatically.
+- **Navigation:** click the header in the preview (or Site design → Navigation) to pick one of eight presets or set the layout, background, link style, sticky header, header button and phone menu yourself, with a live preview. The links are edited there too.
+- **Demo pictures:** every image field has a Demo pictures button with 25 bundled stock photos, filterable by topic. Exports include only the pictures a theme uses.
 - **AI assistant:** ask for a change in Edit, Restyle or Redesign-section mode. You get a proposal listing each change; untick any you don't want, preview them on the canvas, then accept, refine or discard. Nothing is saved until you accept.
 - **Version history:** every version with who or what made it (you, a template, AI, a restore). View or restore any version.
 - **Shortcuts:** ⌘K command palette, ⌘Z / ⇧⌘Z undo and redo, Delete removes the selected section, Esc deselects.

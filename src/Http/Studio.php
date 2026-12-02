@@ -81,6 +81,8 @@ final class Studio
         $router->add('GET', '/api/templates', $catalog->templates(...));
         $router->add('GET', '/api/collection-styles', $catalog->collectionStyles(...));
         $router->add('GET', '/api/components', $catalog->components(...));
+        $router->add('GET', '/api/demo-images', $catalog->demoImages(...));
+        $router->add('GET', '/api/navigation-styles', $catalog->navigation(...));
         $router->add('GET', '/api/ai-logs', $catalog->logs(...));
         $router->add('GET', '/api/ai-logs/{id}', $catalog->log(...));
 

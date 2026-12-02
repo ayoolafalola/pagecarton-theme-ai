@@ -20,6 +20,8 @@ export interface Asset {
   type: string;
   src: string;
   file?: string;
+  /** A bundled demo picture (public/assets/demo) instead of an uploaded file. */
+  demo?: string;
   mime_type?: string;
   alt?: string;
 }
@@ -103,6 +105,58 @@ export interface Template {
   pages: number;
   accent: string;
   background: string;
+  image: string;
+  navigation: string;
+}
+
+export interface TemplateCategory {
+  id: string;
+  name: string;
+  available: boolean;
+  count: number;
+}
+
+export interface DemoImage {
+  file: string;
+  label: string;
+  tags: string[];
+  url: string;
+}
+
+export interface NavButton {
+  text: string;
+  url: string;
+}
+
+export interface NavigationSettings {
+  preset: string;
+  layout: string;
+  background: string;
+  link_style: string;
+  sticky: boolean;
+  mobile: string;
+  cta: NavButton;
+}
+
+export interface NavigationPreset {
+  id: string;
+  name: string;
+  description: string;
+  layout: string;
+  background: string;
+  link_style: string;
+  sticky: boolean;
+  mobile: string;
+  cta: NavButton | null;
+}
+
+export interface NavigationCatalog {
+  presets: NavigationPreset[];
+  layouts: FieldOption[];
+  backgrounds: FieldOption[];
+  link_styles: FieldOption[];
+  mobile: FieldOption[];
+  defaults: NavigationSettings;
 }
 
 export interface HistoryEntry {

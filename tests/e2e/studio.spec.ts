@@ -165,21 +165,83 @@ test('deleting needs the theme name typed out', async ({ page }) => {
   await expect(page.getByLabel('Theme')).not.toHaveText(/Doomed Shop/);
 });
 
-test('brand, menus and footer are saved together', async ({ page }) => {
+test('brand and footer are saved together', async ({ page }) => {
   await openNewTheme(page, 'Brand Shop');
   await page.getByRole('button', { name: 'More' }).click();
-  await page.getByRole('menuitem', { name: 'Brand, menus & footer' }).click();
-  const dialog = page.getByRole('dialog', { name: 'Brand, menus & footer' });
+  await page.getByRole('menuitem', { name: 'Brand & footer' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Brand & footer' });
   await dialog.getByLabel('Logo').setInputFiles('tests/e2e/pixel.png');
-  await dialog.getByRole('button', { name: '+ Add link' }).click();
-  await dialog.getByLabel('Link label').last().fill('Journal');
-  await dialog.getByLabel('Link path').last().fill('/journal');
   await dialog.getByLabel('Footer text').fill('© Brand Shop, made in Lagos');
   await dialog.getByRole('button', { name: 'Save' }).click();
   await expect(dialog).toBeHidden();
-  await expect(canvas(page).locator('.pc-header nav')).toContainText('Journal');
   await expect(canvas(page).locator('.pc-footer')).toContainText('made in Lagos');
   await expect(canvas(page).locator('.site-logo img')).toHaveAttribute('src', /^\/media\/[a-f0-9]{64}\.png$/);
+});
+
+test('navigation presets, header button and links', async ({ page }) => {
+  await openNewTheme(page, 'Nav Shop');
+  await expect(canvas(page).locator('.pc-header')).toHaveClass(/pc-nav-split/);
+  // Clicking the header in the preview opens the navigation settings.
+  await canvas(page)
+    .locator('.pc-header')
+    .click({ position: { x: 5, y: 5 } });
+  const dialog = page.getByRole('dialog', { name: 'Navigation' });
+  await expect(dialog.frameLocator('iframe[title="Navigation preview"]').locator('.pc-header')).toBeVisible();
+
+  await dialog.getByRole('radio', { name: /Bold dark bar/ }).click();
+  await expect(dialog.getByLabel('Background')).toHaveValue('dark');
+  await expect(dialog.getByLabel('Text')).toHaveValue('Shop now'); // the theme's own button is kept
+  await dialog.getByLabel('Text').fill('Order today');
+  await dialog.getByRole('button', { name: '+ Add link' }).click();
+  await dialog.getByLabel('Link label').last().fill('Journal');
+  await dialog.getByLabel('Link path').last().fill('/journal');
+  await dialog.getByRole('button', { name: 'Save' }).click();
+  await expect(dialog).toBeHidden();
+
+  const header = canvas(page).locator('.pc-header');
+  await expect(header).toHaveClass(/pc-nav-bg-dark/);
+  await expect(header.locator('nav')).toContainText('Journal');
+  await expect(header.locator('.pc-nav-cta')).toHaveText('Order today');
+
+  // On phones the links collapse behind a menu button.
+  await page.getByRole('button', { name: 'Phone' }).click();
+  await expect(header.locator('nav')).toBeHidden();
+  await header.getByRole('button', { name: 'Menu' }).click();
+  await expect(header.locator('nav')).toBeVisible();
+});
+
+test('uses a bundled demo picture for a section image', async ({ page }) => {
+  await openNewTheme(page, 'Demo Shop');
+  await canvas(page)
+    .locator('[data-pc-id="home_hero"]')
+    .click({ position: { x: 20, y: 20 } });
+  const inspector = page.getByRole('region', { name: 'Hero settings' });
+  await inspector.getByRole('button', { name: 'Demo pictures' }).click();
+  await inspector.getByLabel('Topic').selectOption('travel');
+  await inspector.getByRole('button', { name: 'Use demo picture: Mountains above clouds' }).click();
+  await expect(inspector.getByRole('radio', { name: 'Mountains above clouds' })).toHaveAttribute(
+    'aria-checked',
+    'true',
+  );
+  await expect(canvas(page).locator('[data-pc-id="home_hero"] .pc-section-image')).toHaveAttribute(
+    'src',
+    '/assets/demo/mountains.jpg',
+  );
+});
+
+test('offers templates for every category', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: '+ New' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Create a theme' });
+  for (const category of ['Blog', 'Corporate', 'Personal', 'Sales / Landing Page']) {
+    await dialog.getByRole('tab', { name: new RegExp(category.replace('/', '\\/')) }).click();
+    await expect(dialog.getByRole('radio')).toHaveCount(3);
+  }
+  await dialog.getByRole('radio', { name: /Table & Co/ }).click();
+  await dialog.getByRole('button', { name: 'Create and edit' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(canvas(page).locator('.pc-hero.pc-image-background')).toBeVisible();
+  await expect(canvas(page).locator('.pc-nav-cta')).toHaveText('Book a table');
 });
 
 test('uploads a section image and previews the standalone HTML5 export', async ({ page }) => {
