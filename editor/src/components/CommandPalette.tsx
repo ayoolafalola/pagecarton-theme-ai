@@ -11,6 +11,7 @@ import {
   theme,
   themeId,
   themes,
+  togglePanel,
   undo,
 } from '../store';
 
@@ -35,6 +36,9 @@ export function CommandPalette() {
         { label: 'Undo', hint: '⌘Z', run: () => void undo() },
         { label: 'Redo', hint: '⇧⌘Z', run: () => void redo() },
         { label: 'Version history', run: () => (dialog.value = 'timeline') },
+        { label: 'Show or hide the left panel', hint: '⌘[', run: () => togglePanel('left') },
+        { label: 'Show or hide the right panel', hint: '⌘]', run: () => togglePanel('right') },
+        { label: 'Focus on the canvas (hide both panels)', hint: '⌘\\', run: () => togglePanel('both') },
         { label: 'Navigation & header', run: () => (dialog.value = 'navigation') },
         { label: 'Brand & footer', run: () => (dialog.value = 'brand') },
         {

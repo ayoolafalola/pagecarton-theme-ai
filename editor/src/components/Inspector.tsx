@@ -64,7 +64,7 @@ export function Inspector() {
             key={field.key}
             field={field}
             value={read(section, field.key)}
-            postType={String(section.props.post_type ?? '')}
+            postType={section.type === 'collection' ? String(section.props.post_type ?? '') : section.type}
             onChange={(value) => queueEdit({ op: 'update', target: target(section, field.key), value })}
           />
         ))}

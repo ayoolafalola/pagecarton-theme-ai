@@ -10,7 +10,7 @@ final class ComponentRegistry
 
     public function __construct(?array $components = null)
     {
-        foreach ($components ?? [new HeroComponent(),new TextComponent(),new CtaComponent(),new CollectionComponent(),new CategoryListComponent(),new ProductGridComponent(),new CartComponent(),new HtmlComponent()] as $c) {
+        foreach ($components ?? [new HeroComponent(),new TextComponent(),new CtaComponent(),new CollectionComponent(),new CategoryListComponent(),new ProductGridComponent(),new CartComponent(),new HtmlComponent(),new FaqComponent(),new ContactFormComponent(),new SearchComponent()] as $c) {
             $this->register($c);
         }
     }

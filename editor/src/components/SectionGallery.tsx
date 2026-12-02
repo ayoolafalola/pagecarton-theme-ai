@@ -10,7 +10,7 @@ import {
   selectedId,
   styleCatalog,
 } from '../store';
-import { COLLECTION_STYLE_FOR_DISPLAY, GALLERY, SECTION_DEFAULTS } from '../templates';
+import { COLLECTION_STYLE_FOR_DISPLAY, GALLERY, SECTION_DEFAULTS, SECTION_PRESETS } from '../templates';
 import { Dialog } from './Dialog';
 
 const GLYPHS: Record<string, string> = {
@@ -22,6 +22,9 @@ const GLYPHS: Record<string, string> = {
   'product-grid': '▤',
   cart: '🛒',
   html: '</>',
+  faq: '?',
+  'contact-form': '✉',
+  search: '⌕',
 };
 
 /** Searchable section gallery: pick a type, where it goes and a heading. */
@@ -35,11 +38,17 @@ export function SectionGallery() {
   const [busy, setBusy] = useState(false);
   const entries = useMemo(() => {
     const needle = query.trim().toLowerCase();
-    return GALLERY.map((entry, index) => ({
+    const all = GALLERY.map((entry, index) => ({
       ...entry,
       index,
       description: components.value[entry.type]?.description ?? '',
-    })).filter((entry) => !needle || `${entry.title} ${entry.description}`.toLowerCase().includes(needle));
+    }));
+    if (!needle) return all;
+    // Titles first; descriptions only when no title matches, so "slideshow" finds the slideshows.
+    const byTitle = all.filter((entry) => entry.title.toLowerCase().includes(needle));
+    return byTitle.length
+      ? byTitle
+      : all.filter((entry) => `${entry.title} ${entry.description}`.toLowerCase().includes(needle));
   }, [query]);
   const entry = GALLERY[choice];
   const close = () => (dialog.value = null);
@@ -48,7 +57,10 @@ export function SectionGallery() {
     setBusy(true);
     const props = structuredClone(SECTION_DEFAULTS[entry.type] ?? {});
     if (heading.trim()) props.heading = heading.trim();
-    if (entry.type === 'collection') {
+    if (entry.preset) {
+      Object.assign(props, structuredClone(SECTION_PRESETS[entry.preset]));
+      if (heading.trim()) props.heading = heading.trim();
+    } else if (entry.type === 'collection') {
       props.post_type = postType;
       const preferred = COLLECTION_STYLE_FOR_DISPLAY[entry.variant] ?? 'cards-clean';
       props.style =
@@ -134,13 +146,15 @@ export function SectionGallery() {
             <label for="gallery-heading">Heading (optional)</label>
             <input
               id="gallery-heading"
-              placeholder={String(SECTION_DEFAULTS[entry.type]?.heading ?? '')}
+              placeholder={String(
+                (entry.preset ? SECTION_PRESETS[entry.preset] : SECTION_DEFAULTS[entry.type])?.heading ?? '',
+              )}
               value={heading}
               onInput={(event) => setHeading(event.currentTarget.value)}
             />
           </div>
         )}
-        {entry.type === 'collection' && (
+        {entry.type === 'collection' && !entry.preset && (
           <div class="field">
             <label for="gallery-post-type">Content type</label>
             <select

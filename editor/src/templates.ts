@@ -47,15 +47,147 @@ export const SECTION_DEFAULTS: Record<string, Record<string, unknown>> = {
     autoplay: true,
     interval: 5000,
   },
-  cart: { heading: 'Your Cart', empty_text: 'Your cart is empty.', checkout_text: 'Proceed to checkout' },
+  cart: {
+    heading: 'Your Cart',
+    empty_text: 'Your cart is empty.',
+    checkout_text: 'Proceed to checkout',
+    continue_url: '/shop',
+    show_checkout: false,
+  },
   html: { html: '<div class="custom-content"><h2>Custom HTML</h2><p>Edit the source to build your content.</p></div>' },
+  'contact-form': {
+    heading: 'Send us a message',
+    description: 'We reply within one working day.',
+    email: 'hello@example.com',
+    phone: '',
+    hours: '',
+    button_text: 'Send message',
+  },
+  search: { heading: '', placeholder: 'Search products', button_text: 'Search' },
+  faq: {
+    heading: 'Frequently asked questions',
+    description: 'Quick answers to the questions we hear most.',
+    open_first: true,
+    items: [
+      { title: 'How long does delivery take?', text: 'Most orders arrive within 2–4 working days.' },
+      {
+        title: 'Can I change or cancel my order?',
+        text: 'Yes. Contact us within 24 hours and we will update it for you.',
+      },
+      {
+        title: 'How do I get in touch?',
+        text: 'Email hello@example.com or use the contact page. We reply within one working day.',
+      },
+    ],
+  },
+};
+
+/** Ready-to-use sections whose items are written in the theme (not PageCarton posts). */
+export const SECTION_PRESETS: Record<string, Record<string, unknown>> = {
+  metrics: {
+    heading: 'Results that speak for themselves',
+    post_type: 'metric',
+    style: 'metrics-band',
+    columns: 4,
+    items: [
+      { meta: '12,000+', title: 'Happy customers' },
+      { meta: '98%', title: 'Would recommend us' },
+      { meta: '15', title: 'Years of experience' },
+      { meta: '24/7', title: 'Friendly support' },
+    ],
+  },
+  testimonials: {
+    heading: 'What our customers say',
+    post_type: 'testimonial',
+    style: 'carousel-cards',
+    columns: 3,
+    autoplay: true,
+    interval: 6000,
+    items: [
+      {
+        text: 'Clear communication, great results and real care for the details.',
+        name: 'Amaka Obi',
+        meta: 'Founder, Bloom Studio',
+        rating: 5,
+      },
+      {
+        text: 'They understood exactly what we needed and delivered ahead of schedule.',
+        name: 'Tunde Bello',
+        meta: 'Operations lead',
+        rating: 5,
+      },
+      {
+        text: 'Friendly, fast and genuinely helpful. I recommend them to everyone.',
+        name: 'Grace Eze',
+        meta: 'Small business owner',
+        rating: 5,
+      },
+      {
+        text: 'The best decision we made this year. Our customers noticed the difference.',
+        name: 'David Okafor',
+        meta: 'Marketing director',
+        rating: 4,
+      },
+    ],
+  },
+  pricing: {
+    heading: 'Simple, transparent pricing',
+    post_type: 'pricing',
+    style: 'pricing-plans',
+    columns: 3,
+    items: [
+      {
+        title: 'Starter',
+        meta: '₦15,000/mo',
+        text: 'For individuals getting started.',
+        features: 'Core features\nEmail support\n1 project',
+        button_text: 'Choose Starter',
+        button_url: '/contact',
+      },
+      {
+        title: 'Growth',
+        meta: '₦45,000/mo',
+        text: 'For growing teams.',
+        features: 'Everything in Starter\nPriority support\n10 projects',
+        featured: true,
+        button_text: 'Choose Growth',
+        button_url: '/contact',
+      },
+      {
+        title: 'Scale',
+        meta: '₦120,000/mo',
+        text: 'For established businesses.',
+        features: 'Everything in Growth\nDedicated manager\nUnlimited projects',
+        button_text: 'Talk to sales',
+        button_url: '/contact',
+      },
+    ],
+  },
+  features: {
+    heading: 'Why people choose us',
+    post_type: 'feature',
+    style: 'cards-clean',
+    columns: 3,
+    items: [
+      { title: 'Fast', text: 'Get results quickly without cutting corners.' },
+      { title: 'Reliable', text: 'Dependable service you can count on, every time.' },
+      { title: 'Supportive', text: 'Real people ready to help whenever you need it.' },
+    ],
+  },
 };
 
 /** Gallery entries: one type can appear several times with a different starting presentation. */
-export const GALLERY = [
+export const GALLERY: { type: string; title: string; variant: string; preset?: string }[] = [
   { type: 'hero', title: 'Hero', variant: '' },
   { type: 'text', title: 'Text', variant: '' },
   { type: 'cta', title: 'Call to action', variant: '' },
+  { type: 'collection', title: 'Metrics', variant: 'cards', preset: 'metrics' },
+  { type: 'collection', title: 'Testimonials', variant: 'carousel', preset: 'testimonials' },
+  { type: 'collection', title: 'Pricing plans', variant: 'cards', preset: 'pricing' },
+  { type: 'collection', title: 'Feature cards', variant: 'cards', preset: 'features' },
+  { type: 'faq', title: 'FAQ', variant: '' },
+  { type: 'contact-form', title: 'Contact form', variant: '' },
+  { type: 'search', title: 'Search box', variant: '' },
   { type: 'collection', title: 'Post cards', variant: 'cards' },
   { type: 'collection', title: 'Post carousel', variant: 'carousel' },
   { type: 'collection', title: 'Post slideshow', variant: 'slideshow' },
@@ -65,7 +197,7 @@ export const GALLERY = [
   { type: 'product-grid', title: 'Product slideshow', variant: 'slideshow' },
   { type: 'cart', title: 'Shopping cart', variant: '' },
   { type: 'html', title: 'Custom HTML', variant: '' },
-] as const;
+];
 
 export const COLLECTION_STYLE_FOR_DISPLAY: Record<string, string> = {
   cards: 'cards-clean',
@@ -85,6 +217,12 @@ export function storePageOperations(theme: ThemeState): Operation[] {
           type: 'hero',
           variant: 'centered',
           props: { heading: 'Shop Our Products', description: 'Discover products selected for you.' },
+          children: [],
+        },
+        {
+          id: 'shop_search',
+          type: 'search',
+          props: { placeholder: 'Search products', button_text: 'Search' },
           children: [],
         },
         {
@@ -114,6 +252,7 @@ export function storePageOperations(theme: ThemeState): Operation[] {
             heading: 'Your Shopping Cart',
             empty_text: 'Your cart is empty.',
             checkout_text: 'Proceed to checkout',
+            continue_url: '/shop',
           },
           children: [],
         },
@@ -125,19 +264,14 @@ export function storePageOperations(theme: ThemeState): Operation[] {
       title: 'Checkout',
       sections: [
         {
-          id: 'checkout_intro',
-          type: 'hero',
-          variant: 'centered',
-          props: { heading: 'Complete Your Order', description: 'Review your cart and continue to secure checkout.' },
-          children: [],
-        },
-        {
-          id: 'checkout_cta',
-          type: 'cta',
+          id: 'checkout_summary',
+          type: 'cart',
           props: {
-            heading: 'Ready to complete your purchase?',
-            text: 'Continue to the PageCarton checkout process.',
-            button: { text: 'Checkout', url: '/cart' },
+            heading: 'Checkout',
+            empty_text: 'Your cart is empty, so there is nothing to check out yet.',
+            checkout_text: 'Enter delivery details',
+            continue_url: '/shop',
+            show_checkout: true,
           },
           children: [],
         },

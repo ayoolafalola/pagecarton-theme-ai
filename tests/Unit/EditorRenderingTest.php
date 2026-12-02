@@ -70,6 +70,22 @@ final class EditorRenderingTest extends TestCase
         self::assertStringContainsString('pc-style-slideshow-cinematic', $html);
     }
 
+    public function testCategoryAndProductPreviewsShowDemoPhotos(): void
+    {
+        $theme = Fixtures::theme();
+        $theme->findPage('home')->sections[] = \PageCarton\Theme\ThemeComponent::fromArray(['id' => 'cats', 'type' => 'category-list', 'props' => ['heading' => 'Categories', 'show_image' => true, 'preview_photos' => ['grocery.jpg'], 'preview_titles' => ['Fresh produce']]]);
+        $theme->findPage('home')->sections[] = \PageCarton\Theme\ThemeComponent::fromArray(['id' => 'goods', 'type' => 'product-grid', 'props' => ['heading' => 'Products']]);
+        $html = $this->render($theme, 'home');
+
+        self::assertStringContainsString('src="/assets/demo/grocery.jpg" alt="Fresh produce"', $html);
+        self::assertStringContainsString('<h3>Fresh produce</h3>', $html);
+        self::assertStringContainsString('src="/assets/demo/watch.jpg"', $html, 'product grids preview with product photos');
+        self::assertStringNotContainsString('Category image', $html);
+
+        $theme->findComponent('home', 'cats')->props['show_image'] = false;
+        self::assertStringNotContainsString('grocery.jpg', $this->render($theme, 'home'));
+    }
+
     public function testCollectionPreviewsUseTheirOwnPhotosAndTitles(): void
     {
         $theme = Fixtures::theme();

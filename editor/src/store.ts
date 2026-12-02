@@ -24,6 +24,31 @@ export const selectedId = signal<string>('');
 export const previewMode = signal<'editor' | 'html'>('editor');
 export const device = signal<'desktop' | 'tablet' | 'phone'>('desktop');
 export const canvasSource = signal<CanvasSource>({ kind: 'theme' });
+/** Which side panels are showing; remembered in this browser. */
+const storedPanels = (() => {
+  try {
+    return JSON.parse(localStorage.getItem('pc-panels') ?? '{}') as { left?: boolean; right?: boolean };
+  } catch {
+    return {};
+  }
+})();
+export const panels = signal<{ left: boolean; right: boolean }>({
+  left: storedPanels.left ?? true,
+  right: storedPanels.right ?? true,
+});
+export function togglePanel(side: 'left' | 'right' | 'both'): void {
+  const current = panels.value;
+  const next =
+    side === 'both'
+      ? { left: !(current.left || current.right), right: !(current.left || current.right) }
+      : { ...current, [side]: !current[side] };
+  panels.value = next;
+  try {
+    localStorage.setItem('pc-panels', JSON.stringify(next));
+  } catch {
+    // Private browsing: the choice just isn't remembered.
+  }
+}
 export const canvasKey = signal(0);
 export const dialog = signal<Dialog>(null);
 export const saveState = signal<'idle' | 'saving' | 'saved' | 'error'>('idle');

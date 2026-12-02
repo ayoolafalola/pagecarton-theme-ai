@@ -2,6 +2,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { api } from '../api';
 import { assetPreviewUrl, postTypes, reportError, styleCatalog, theme, uploadAsset, addDemoPicture } from '../store';
 import type { DemoImage, FieldSpec } from '../types';
+import { ItemsField } from './ItemsField';
 
 interface Props {
   field: FieldSpec;
@@ -135,6 +136,8 @@ export function FieldInput({ field, value: stored, onChange, postType }: Props) 
           </div>
         </div>
       );
+    case 'items':
+      return <ItemsField id={id} value={value} postType={postType ?? ''} onChange={onChange} />;
     case 'asset':
       return <AssetField id={id} label={label} value={String(value ?? '')} onChange={onChange} />;
     case 'button': {
@@ -165,7 +168,7 @@ export function FieldInput({ field, value: stored, onChange, postType }: Props) 
 }
 
 /** A text input that reports its value while typing (debounced by the store) and keeps focus across re-renders. */
-function DraftText(props: {
+export function DraftText(props: {
   id: string;
   value: string;
   onCommit: (value: string) => void;
@@ -197,7 +200,7 @@ function DraftText(props: {
   );
 }
 
-function AssetField({
+export function AssetField({
   id,
   label,
   value,

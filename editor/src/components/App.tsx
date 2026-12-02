@@ -2,12 +2,14 @@ import { useEffect } from 'preact/hooks';
 import {
   dialog,
   flushEdits,
+  panels,
   redo,
   removeSection,
   selectedId,
   session,
   startSession,
   theme,
+  togglePanel,
   undo,
   reportError,
 } from '../store';
@@ -43,6 +45,11 @@ export function App() {
         return;
       }
       if (dialog.value || isTyping(event.target) || !theme.value) return;
+      if (mod && (event.key === '[' || event.key === ']' || event.key === '\\')) {
+        event.preventDefault();
+        togglePanel(event.key === '[' ? 'left' : event.key === ']' ? 'right' : 'both');
+        return;
+      }
       if (mod && event.key.toLowerCase() === 'z') {
         event.preventDefault();
         void (event.shiftKey ? redo() : undo());
@@ -70,13 +77,15 @@ export function App() {
       <TopBar />
       <ConflictBanner />
       {theme.value ? (
-        <div class="workspace">
-          <LeftRail />
+        <div class={`workspace ${panels.value.left ? '' : 'no-left'} ${panels.value.right ? '' : 'no-right'}`}>
+          {panels.value.left && <LeftRail />}
           <Canvas />
-          <aside class="right-panel" aria-label="Properties">
-            <Inspector />
-            <AIDock />
-          </aside>
+          {panels.value.right && (
+            <aside class="right-panel" aria-label="Properties">
+              <Inspector />
+              <AIDock />
+            </aside>
+          )}
         </div>
       ) : (
         <div class="empty-state">

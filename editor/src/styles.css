@@ -313,6 +313,22 @@ button.small {
   grid-template-columns: 250px minmax(0, 1fr) 330px;
   min-height: 0;
 }
+.workspace.no-left {
+  grid-template-columns: minmax(0, 1fr) 330px;
+}
+.workspace.no-right {
+  grid-template-columns: 250px minmax(0, 1fr);
+}
+.workspace.no-left.no-right {
+  grid-template-columns: minmax(0, 1fr);
+}
+.panel-toggle {
+  font-size: 18px;
+  opacity: 0.55;
+}
+.panel-toggle.active {
+  opacity: 1;
+}
 .left-rail,
 .right-panel {
   background: var(--panel);
@@ -1073,7 +1089,55 @@ legend {
   .workspace {
     grid-template-columns: 210px minmax(0, 1fr) 290px;
   }
+  .workspace.no-left {
+    grid-template-columns: minmax(0, 1fr) 290px;
+  }
+  .workspace.no-right {
+    grid-template-columns: 210px minmax(0, 1fr);
+  }
+  .workspace.no-left.no-right {
+    grid-template-columns: minmax(0, 1fr);
+  }
   .brand {
     display: none;
   }
+}
+
+.items-field .item-row {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  margin-bottom: 8px;
+  background: #fff;
+}
+.items-field .item-row.open {
+  border-color: #c4b5fd;
+}
+.items-field .item-head {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 4px;
+}
+.items-field .item-toggle {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  padding: 8px 6px;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.items-field .item-fields {
+  padding: 4px 10px 10px;
+  border-top: 1px solid var(--line);
+}
+.items-field .field-label {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 4px;
 }

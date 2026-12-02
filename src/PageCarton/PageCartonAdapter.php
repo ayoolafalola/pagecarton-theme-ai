@@ -4,14 +4,21 @@ declare(strict_types=1);
 
 namespace PageCarton\PageCarton;
 
+use PageCarton\Components\CartComponent;
+use PageCarton\Components\CollectionCard;
 use PageCarton\Components\ComponentRegistry;
+use PageCarton\Components\ContactFormComponent;
 use PageCarton\Renderer\NavigationStyle;
+use PageCarton\Renderer\SliderMarkup;
 use PageCarton\Theme\ThemeComponent;
 use PageCarton\Theme\ThemePage;
 use PageCarton\Theme\ThemeState;
 
 final class PageCartonAdapter
 {
+    /** What PageCarton fills in on product cards: its add-to-cart form, the old price and the percentage saved. */
+    private const PRODUCT_PLACEHOLDERS = ['cart_button' => '{{{button_add_to_cart}}}', 'old_price' => '{{{item_old_price}}}', 'savings' => '{{{price_percentage_savings}}}'];
+
     public function __construct(
         private readonly ComponentRegistry $components = new ComponentRegistry(),
         private readonly PostTypeRegistry $postTypes = new PostTypeRegistry(),
@@ -47,18 +54,29 @@ final class PageCartonAdapter
     {
         $p = $component->props;
         if ($component->type === 'cart') {
-            $params = ['class' => 'Application_Subscription_Cart'];
-            $body = '<p>{{{no_of_distinct_items}}} items</p><strong>{{{currency}}} {{{total_price}}}</strong><a class="pc-button" href="{{{url}}}">' . $this->e($p['checkout_text'] ?? 'Checkout') . '</a>';
-            return $this->editableWidgetSection($component, 'pc-cart', '<h2>' . $this->e($p['heading'] ?? 'Your Cart') . '</h2>', $params, $body);
+            // PageCarton repeats <repeat> once per item in the cart and fills the totals around it.
+            $row = '<repeat>' . CartComponent::row('{{{subscription_label}}}', '{{{item_link}}}', '{{{multiple}}}', '{{{price}}}', '{{{total}}}', '{{{delete_url}}}') . '</repeat>';
+            $cart = CartComponent::markup($p, '{{{no_of_distinct_items}}}', $row, '{{{currency}}}{{{grand_total_price}}}', '{{{empty_cart_url}}}', '', fn(string $url) => $this->routeHref($url));
+            $checkout = !empty($p['show_checkout']) ? '<div class="pc-checkout" id="pc-checkout"><h3>Delivery and payment</h3>' . $this->widget(['class' => 'Application_Subscription_Checkout'], '') . '</div>' : '';
+
+            return '<section id="' . $this->e($component->id) . '" data-pc-section-name="' . $this->e($component->id) . '" class="pc-section pc-cart-section"><div class="container">'
+                . $this->widget(['class' => 'Application_Subscription_Cart'], $cart) . $checkout . '</div></section>' . "\n";
+        }
+        if ($component->type === 'contact-form') {
+            // PageCarton's own contact form: messages land in the site's inbox.
+            $form = $this->widget(['class' => 'Application_ContactUs_Creator'], '');
+
+            return '<section id="' . $this->e($component->id) . '" data-pc-section-name="' . $this->e($component->id) . '" class="pc-section"><div class="container">' . ContactFormComponent::layout($p, $form) . '</div></section>' . "\n";
         }
         if ($component->type === 'product-grid') {
             $columns = max(2, (int) ($p['columns'] ?? 3));
             $display = in_array($p['display'] ?? '', ['grid','cards','carousel','slideshow'], true) ? $p['display'] : 'grid';
             $previewCount = in_array($display, ['carousel','slideshow'], true) ? max(4, $columns) : $columns;
             $params = ['class' => 'Application_Article_ShowAll'] + $this->postTypes->get('product') + ['add_a_new_post' => $previewCount,'no_of_post_to_show' => (int) ($p['page_size'] ?? 12)];
-            $image = !empty($p['show_image']) ? '<img class="pc-card-cover" src="' . $this->postImage($p, 600, 700) . '" alt="{{{article_title}}}">' : '';
-            $price = !array_key_exists('show_price', $p) || $p['show_price'] ? '<strong class="pc-price">{{{item_price_with_currency}}}</strong>' : '';
-            $item = '<article class="pc-card pc-product-card">' . $image . '<a href="{{{post_link}}}"><h3>{{{article_title}}}</h3></a>' . $price . '<p>{{{article_description}}}</p></article>';
+            $fields = ['title' => '{{{article_title}}}', 'text' => '{{{article_description}}}', 'link' => '{{{post_link}}}', 'image_alt' => '{{{article_title}}}', 'image' => '{{{document_url_uri}}}?width=' . max(1, (int) ($p['image_width'] ?? 600)) . '&height=' . max(1, (int) ($p['image_height'] ?? 700))]
+                + (!array_key_exists('show_price', $p) || $p['show_price'] ? ['meta' => '{{{item_price_with_currency}}}'] : [])
+                + self::PRODUCT_PLACEHOLDERS;
+            $item = CollectionCard::render('product', $fields, !empty($p['show_image']), $display);
             $track = '<div class="pc-grid pc-collection-' . $display . ' pc-columns-' . $columns . '" data-pc-track><repeat>' . $item . '</repeat></div>';
             $body = $this->interactive($display, $track, $p);
             return $this->editableWidgetSection($component, 'pc-products', '<h2>' . $this->e($p['heading'] ?? 'Shop Products') . '</h2>', $params, $body);
@@ -73,6 +91,10 @@ final class PageCartonAdapter
         }
         if ($component->type !== 'collection') {
             return $this->components->get($component->type)->renderExport($component, $theme);
+        }
+        if (CollectionCard::items($p) !== []) {
+            // Items written in the theme are part of the design, not PageCarton posts.
+            return $this->components->get('collection')->renderExport($component, $theme);
         }
         $postType = $this->postTypes->normalize((string) ($p['post_type'] ?? ''));
         $columns = max(1, (int) ($p['columns'] ?? 3));
@@ -96,10 +118,30 @@ final class PageCartonAdapter
         $badge = $contentLabel !== '' ? '<span class="pc-dynamic-badge">' . $this->e($contentLabel) . '</span>' : '';
         $collectionHeading = ($eyebrow . $title . $badge) !== '' ? '<div class="pc-collection-heading"><div>' . $eyebrow . $title . '</div>' . $badge . '</div>' : '';
         $showImage = array_key_exists('show_image', $p) ? !empty($p['show_image']) : $style['image'];
-        $image = $showImage ? '<img class="pc-card-cover" src="' . $this->postImage($p, (int) $style['width'], (int) $style['height']) . '" alt="{{{article_title}}}">' : '';
-        $meta = in_array($postType, ['product','pricing'], true) ? '<strong class="pc-price">{{{item_price_with_currency}}}</strong>' : ($postType === 'metric' ? '<strong class="pc-metric">{{{number}}}</strong>' : (in_array($postType, ['testimonial','team-member'], true) ? '<small class="pc-byline">{{{full_name}}} · {{{position}}}</small>' : ''));
-        $action = $postType === 'call-to-action' ? '<a class="pc-button" href="{{{post_link}}}">Learn more</a>' : '';
-        $item = '<article class="pc-card">' . $image . '<a href="{{{post_link}}}"><h3>{{{article_title}}}</h3></a>' . $meta . '<p>{{{article_description}}}</p>' . $action . '</article>';
+        $width = max(1, (int) ($p['image_width'] ?? $style['width']));
+        $height = max(1, (int) ($p['image_height'] ?? $style['height']));
+        $fields = [
+            'title' => '{{{article_title}}}', 'text' => '{{{article_description}}}', 'link' => '{{{post_link}}}',
+            'image' => '{{{document_url_uri}}}?width=' . ($postType === 'testimonial' ? 160 : $width) . '&height=' . ($postType === 'testimonial' ? 160 : $height), 'image_alt' => '{{{article_title}}}',
+            'meta' => match ($postType) {
+                'product', 'pricing' => '{{{item_price_with_currency}}}',
+                'metric' => '{{{number}}}',
+                'team-member' => '{{{position}}}',
+                'testimonial' => '{{{position}}}',
+                default => '',
+            },
+            'name' => $postType === 'testimonial' ? '{{{full_name}}}' : '',
+            'button_text' => match ($postType) {
+                'pricing' => 'Choose plan',
+                'call-to-action', 'service', 'slideshow' => 'Learn more',
+                default => '',
+            },
+            'button_url' => '{{{post_link}}}',
+        ];
+        if ($postType === 'product') {
+            $fields += self::PRODUCT_PLACEHOLDERS;
+        }
+        $item = CollectionCard::render($postType, $fields, $showImage || $postType === 'testimonial', $display);
         $track = '<div class="pc-grid pc-collection-' . $display . ' pc-columns-' . $columns . ' ' . $this->e($style['class']) . '" data-pc-track><repeat>' . $item . '</repeat></div>';
         $body = $this->interactive($display, $track, $p) . $this->paginator($p);
         return $this->editableWidgetSection($component, 'pc-collection', $collectionHeading, $params, $body);
@@ -112,7 +154,7 @@ final class PageCartonAdapter
         array $parameters,
         string $widgetBody,
     ): string {
-        return '<section data-pc-section-name="' . $this->e($component->id) . '" class="pc-section ' . $this->e($class) . '"><div class="container">' . $before . $this->widget($parameters, $widgetBody) . '</div></section>' . "\n";
+        return '<section id="' . $this->e($component->id) . '" data-pc-section-name="' . $this->e($component->id) . '" class="pc-section ' . $this->e($class) . '"><div class="container">' . $before . $this->widget($parameters, $widgetBody) . '</div></section>' . "\n";
     }
 
     private function renderSections(ThemeState $theme, ThemePage $page): string
@@ -162,12 +204,7 @@ final class PageCartonAdapter
 
     private function interactive(string $display, string $track, array $props): string
     {
-        if (!in_array($display, ['carousel','slideshow'], true)) {
-            return $track;
-        }
-        $autoplay = !array_key_exists('autoplay', $props) || !empty($props['autoplay']);
-        $interval = max(2000, (int) ($props['interval'] ?? 5000));
-        return '<div class="pc-interactive" data-pc-interactive="' . $display . '" data-pc-autoplay="' . ($autoplay ? 'true' : 'false') . '" data-pc-interval="' . $interval . '" tabindex="0"><div class="pc-slider-controls"><button type="button" data-pc-previous aria-label="Previous">←</button><button type="button" data-pc-next aria-label="Next">→</button></div>' . $track . '<div class="pc-slider-dots" data-pc-dots></div></div>';
+        return SliderMarkup::wrap($display, $track, $props, trim((string) ($props['heading'] ?? '')));
     }
 
     private function paginator(array $props): string
@@ -211,7 +248,7 @@ final class PageCartonAdapter
             $columns .= '<div><h3>' . $this->e($column['title'] ?? '') . '</h3><p>' . $this->e($column['content'] ?? '') . '</p></div>';
         }
         $footerText = $this->e($footer['text'] ?? '© {Organization Name}. All rights reserved.');
-        return '<!DOCTYPE html><html lang="' . $lang . '"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>' . $this->e($title) . ' | ' . $site . '</title>' . $faviconTag . $deps['css'] . '<link rel="stylesheet" href="assets/css/style.css"></head><body><header class="' . NavigationStyle::headerClass($theme->design) . '"><div class="container"><a href="index.html" class="site-logo">' . $brand . '</a>' . NavigationStyle::toggle() . $nav . NavigationStyle::button($theme->design, fn(string $url) => $this->routeHref($url)) . '</div></header>' . $content . '<footer class="pc-footer"><div class="container"><div class="pc-footer-columns">' . $columns . '</div>' . $footerText . '</div></footer>' . $deps['js'] . '<script src="assets/js/script.js"></script></body></html>';
+        return '<!DOCTYPE html><html lang="' . $lang . '"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>' . $this->e($title) . ' | ' . $site . '</title>' . $faviconTag . $deps['css'] . '<link rel="stylesheet" href="assets/css/style.css"></head><body><header class="' . NavigationStyle::headerClass($theme->design) . '"><div class="container"><a href="index.html" class="site-logo">' . $brand . '</a>' . NavigationStyle::toggle() . $nav . NavigationStyle::button($theme->design, fn(string $url) => $this->routeHref($url)) . NavigationStyle::shopIcons($theme->settings, fn(string $url) => $this->routeHref($url), '{{{no_of_distinct_items}}}', fn(string $cart) => $this->widget(['class' => 'Application_Subscription_Cart'], $cart)) . '</div></header>' . $content . '<footer class="pc-footer"><div class="container"><div class="pc-footer-columns">' . $columns . '</div>' . $footerText . '</div></footer>' . $deps['js'] . '<script src="assets/js/script.js"></script></body></html>';
     }
 
     private function routeHref(string $route): string

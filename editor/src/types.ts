@@ -66,7 +66,17 @@ export interface FieldSpec {
   key: string;
   label: string;
   type:
-    'text' | 'textarea' | 'number' | 'boolean' | 'select' | 'asset' | 'color' | 'code' | 'button' | 'collection-style';
+    | 'text'
+    | 'textarea'
+    | 'number'
+    | 'boolean'
+    | 'select'
+    | 'asset'
+    | 'color'
+    | 'code'
+    | 'button'
+    | 'collection-style'
+    | 'items';
   group: 'content' | 'style';
   required: boolean;
   options?: FieldOption[];

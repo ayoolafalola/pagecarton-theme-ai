@@ -16,7 +16,7 @@ final class HeroComponent extends AbstractComponent
 
     public function schema(): array
     {
-        return ['required' => ['heading'], 'properties' => ['heading' => 'string','description' => 'string','button' => 'array','image' => 'string']];
+        return ['required' => ['heading'], 'properties' => ['heading' => 'string','description' => 'string','button' => 'array','secondary_button' => 'array','image' => 'string']];
     }
 
     public function renderEditor(ThemeComponent $c, ThemeState $t): string
@@ -36,9 +36,7 @@ final class HeroComponent extends AbstractComponent
         if (!empty($p['description'])) {
             $body .= '<p>' . $this->e($p['description']) . '</p>';
         }
-        if (!empty($p['button']['text'])) {
-            $body .= '<a class="pc-button" href="' . $this->e($p['button']['url'] ?? '#') . '">' . $this->e($p['button']['text']) . '</a>';
-        }
+        $body .= $this->actions($p);
         // The image-background layout shows the hero image behind the text instead of below it.
         $background = $c->variant === 'image-background' && !empty($p['image']) ? (string) $p['image'] : null;
         if (!empty($p['image']) && $background === null) {

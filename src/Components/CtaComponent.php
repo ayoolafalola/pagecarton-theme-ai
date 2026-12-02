@@ -16,7 +16,7 @@ final class CtaComponent extends AbstractComponent
 
     public function schema(): array
     {
-        return ['required' => ['heading'],'properties' => ['heading' => 'string','text' => 'string','button' => 'array']];
+        return ['required' => ['heading'],'properties' => ['heading' => 'string','text' => 'string','button' => 'array','secondary_button' => 'array']];
     }
 
     public function renderEditor(ThemeComponent $c, ThemeState $t): string
@@ -36,9 +36,7 @@ final class CtaComponent extends AbstractComponent
         if (!empty($p['text'])) {
             $b .= '<p>' . $this->e($p['text']) . '</p>';
         }
-        if (!empty($p['button']['text'])) {
-            $b .= '<a class="pc-button" href="' . $this->e($p['button']['url'] ?? '#') . '">' . $this->e($p['button']['text']) . '</a>';
-        }
+        $b .= $this->actions($p);
         return $this->section($c, $b, $editor, $t);
     }
 }

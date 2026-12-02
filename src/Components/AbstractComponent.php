@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace PageCarton\Components;
 
 use PageCarton\Assets\AssetManager;
+use PageCarton\Assets\DemoImages;
+use PageCarton\Renderer\SliderMarkup;
 use PageCarton\Theme\ThemeComponent;
 use PageCarton\Theme\ThemeState;
 
@@ -36,6 +38,53 @@ abstract class AbstractComponent implements ComponentInterface
         return (string) ($asset['src'] ?? '');
     }
 
+    /**
+     * Preview-only sample photos and titles: the section's own preview_photos / preview_titles
+     * when set (library photos only), otherwise the given defaults.
+     *
+     * @param array<string,mixed> $props
+     * @param list<string> $photos
+     * @return array{photos:list<string>,titles:list<string>}
+     */
+    protected function samples(array $props, array $photos): array
+    {
+        $own = array_values(array_filter((array) ($props['preview_photos'] ?? []), fn($name) => is_string($name) && DemoImages::has($name)));
+        $titles = array_values(array_filter((array) ($props['preview_titles'] ?? []), fn($title) => is_string($title) && trim($title) !== ''));
+
+        return ['photos' => $own !== [] ? $own : $photos, 'titles' => $titles];
+    }
+
+    /** @param array{photos:list<string>,titles:list<string>} $samples */
+    protected function samplePhoto(array $samples, int $index, string $alt): string
+    {
+        return '<img class="pc-card-cover" src="/assets/demo/' . $this->e($samples['photos'][$index % count($samples['photos'])]) . '" alt="' . $this->e($alt) . '">';
+    }
+
+    /** @param array{photos:list<string>,titles:list<string>} $samples */
+    protected function sampleTitle(array $samples, int $index, string $fallback): string
+    {
+        return $samples['titles'] !== [] ? $samples['titles'][$index % count($samples['titles'])] : $fallback;
+    }
+
+    /**
+     * The section's main button and optional second button, side by side.
+     *
+     * @param array<string,mixed> $props
+     */
+    protected function actions(array $props): string
+    {
+        $html = '';
+        foreach (['button' => 'pc-button', 'secondary_button' => 'pc-button pc-button-secondary'] as $key => $class) {
+            $button = is_array($props[$key] ?? null) ? $props[$key] : [];
+            $text = trim((string) ($button['text'] ?? ''));
+            if ($text !== '') {
+                $html .= '<a class="' . $class . '" href="' . $this->e(CollectionCard::href((string) ($button['url'] ?? '#'))) . '">' . $this->e($text) . '</a>';
+            }
+        }
+
+        return $html !== '' ? '<div class="pc-actions">' . $html . '</div>' : '';
+    }
+
     protected function icon(mixed $name): string
     {
         $icons = ['star' => '★','check' => '✓','bolt' => '⚡','heart' => '♥','arrow' => '→','shield' => '◆'];
@@ -43,21 +92,18 @@ abstract class AbstractComponent implements ComponentInterface
         return isset($icons[$key]) ? '<span class="pc-section-icon" aria-hidden="true">' . $icons[$key] . '</span>' : '';
     }
 
+    /** @param array<string,mixed> $props */
     protected function interactive(string $display, string $track, array $props = []): string
     {
-        if (!in_array($display, ['carousel','slideshow'], true)) {
-            return $track;
-        }
-        $autoplay = !array_key_exists('autoplay', $props) || !empty($props['autoplay']);
-        $interval = max(2000, (int) ($props['interval'] ?? 5000));
-        return '<div class="pc-interactive" data-pc-interactive="' . $display . '" data-pc-autoplay="' . ($autoplay ? 'true' : 'false') . '" data-pc-interval="' . $interval . '" tabindex="0"><div class="pc-slider-controls"><button type="button" data-pc-previous aria-label="Previous">←</button><button type="button" data-pc-next aria-label="Next">→</button></div>' . $track . '<div class="pc-slider-dots" data-pc-dots></div></div>';
+        return SliderMarkup::wrap($display, $track, $props, trim((string) ($props['heading'] ?? '')));
     }
 
     /** @param string|null $image an image reference that replaces the section's own background image */
     protected function section(ThemeComponent $c, string $body, bool $editor, ?ThemeState $theme = null, ?string $image = null): string
     {
         $variant = $c->variant ? ' pc-' . $this->e($c->variant) : '';
-        $attrs = $editor ? ' data-pc-id="' . $this->e($c->id) . '" data-pc-type="' . $this->e($c->type) . '"' : ' data-pc-section-name="' . $this->e($c->id) . '"';
+        // The id lets buttons link to a section on the same page (href="#section-id").
+        $attrs = ' id="' . $this->e($c->id) . '"' . ($editor ? ' data-pc-id="' . $this->e($c->id) . '" data-pc-type="' . $this->e($c->type) . '"' : ' data-pc-section-name="' . $this->e($c->id) . '"');
         $style = (array) ($c->props['_style'] ?? []);
         $layout = (array) ($c->props['_layout'] ?? []);
         $requestedWidth = (int) ($layout['columns'] ?? 12);

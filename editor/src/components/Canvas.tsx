@@ -33,6 +33,15 @@ const INLINE_FIELDS: Record<string, [string, string][]> = {
   'category-list': [['h2', 'heading']],
   'product-grid': [['h2', 'heading']],
   cart: [['h2', 'heading']],
+  'contact-form': [
+    ['.pc-contact-intro h2', 'heading'],
+    ['.pc-contact-intro > p', 'description'],
+  ],
+  search: [['h2', 'heading']],
+  faq: [
+    ['.pc-faq-intro h2', 'heading'],
+    ['.pc-faq-intro p', 'description'],
+  ],
 };
 
 const EDITOR_CSS = `
@@ -80,6 +89,8 @@ export function Canvas() {
         if (target) selectPage(target.id);
       }),
     );
+    // Contact and search forms are for visitors: sending one from the canvas would leave the editor.
+    doc.querySelectorAll('form').forEach((form) => form.addEventListener('submit', (event) => event.preventDefault()));
     if (!editable) return;
     const style = doc.createElement('style');
     style.textContent = EDITOR_CSS;

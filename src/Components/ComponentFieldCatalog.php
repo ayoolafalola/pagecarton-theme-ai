@@ -21,24 +21,29 @@ final class ComponentFieldCatalog
 
     private const LABELS = [
         'hero' => 'Hero', 'text' => 'Text', 'cta' => 'Call to action', 'collection' => 'Collection',
-        'category-list' => 'Category list', 'product-grid' => 'Product grid', 'cart' => 'Shopping cart', 'html' => 'Custom HTML',
+        'category-list' => 'Category list', 'product-grid' => 'Product grid', 'cart' => 'Shopping cart', 'html' => 'Custom HTML', 'faq' => 'FAQ',
+        'contact-form' => 'Contact form', 'search' => 'Search box',
     ];
 
     private const DESCRIPTIONS = [
         'hero' => 'Large headline with an introduction and a button',
         'text' => 'A heading with paragraphs of text',
         'cta' => 'A short prompt with a button',
-        'collection' => 'PageCarton posts such as services, blog posts or testimonials',
+        'collection' => 'Cards, carousels and slideshows: written here or filled from PageCarton posts',
         'category-list' => 'PageCarton categories with images and links',
         'product-grid' => 'Products with images, prices and links',
-        'cart' => 'Cart summary and checkout action',
+        'cart' => 'Cart items, order total and checkout',
         'html' => 'Your own HTML, sanitized on save',
+        'faq' => 'Questions and answers that open and close',
+        'contact-form' => 'A message form beside your email, phone and opening hours',
+        'search' => 'A search box that finds products and posts',
     ];
 
     private const VARIANTS = [
         'hero' => ['' => 'Default', 'centered' => 'Centered', 'split' => 'Split image', 'image-background' => 'Image background'],
         'text' => ['' => 'Standard', 'narrow' => 'Narrow editorial', 'two-column' => 'Two columns', 'feature' => 'Feature block'],
         'cta' => ['' => 'Standard', 'banner' => 'Full-width banner', 'card' => 'Card', 'split' => 'Split'],
+        'faq' => ['' => 'Stacked', 'two-column' => 'Heading beside questions'],
     ];
 
     private const ICONS = ['' => 'No icon', 'star' => 'Star', 'check' => 'Check', 'bolt' => 'Bolt', 'heart' => 'Heart', 'arrow' => 'Arrow', 'shield' => 'Shield'];
@@ -51,6 +56,9 @@ final class ComponentFieldCatalog
         'text' => ['label' => 'Text', 'type' => 'textarea'],
         'html' => ['label' => 'HTML', 'type' => 'code'],
         'button' => ['label' => 'Button', 'type' => 'button'],
+        'secondary_button' => ['label' => 'Second button (optional)', 'type' => 'button'],
+        'items' => ['label' => 'Items', 'type' => 'items'],
+        'open_first' => ['label' => 'Open the first answer', 'type' => 'boolean'],
         'image' => ['label' => 'Image', 'type' => 'asset'],
         'post_type' => ['label' => 'Content type', 'type' => 'select', 'options' => self::POST_TYPES],
         'style' => ['label' => 'Presentation style', 'type' => 'collection-style', 'group' => 'style'],
@@ -65,6 +73,12 @@ final class ComponentFieldCatalog
         'button_text' => ['label' => 'Button text', 'type' => 'text'],
         'empty_text' => ['label' => 'Empty cart message', 'type' => 'text'],
         'checkout_text' => ['label' => 'Checkout button', 'type' => 'text'],
+        'continue_url' => ['label' => 'Continue shopping link', 'type' => 'text', 'placeholder' => '/shop'],
+        'email' => ['label' => 'Email address', 'type' => 'text', 'placeholder' => 'hello@example.com'],
+        'phone' => ['label' => 'Phone number', 'type' => 'text'],
+        'hours' => ['label' => 'Opening hours', 'type' => 'text'],
+        'placeholder' => ['label' => 'Placeholder text', 'type' => 'text'],
+        'show_checkout' => ['label' => 'Show the checkout form under the cart', 'type' => 'boolean'],
         'image_width' => ['label' => 'Image width (px)', 'type' => 'number', 'min' => 50, 'max' => 2400],
         'image_height' => ['label' => 'Image height (px)', 'type' => 'number', 'min' => 50, 'max' => 2400],
         'autoplay' => ['label' => 'Autoplay', 'type' => 'boolean', 'group' => 'style'],

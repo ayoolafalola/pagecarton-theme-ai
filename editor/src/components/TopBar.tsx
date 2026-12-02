@@ -6,6 +6,7 @@ import {
   dialog,
   openTheme,
   pageId,
+  panels,
   previewMode,
   redo,
   reportError,
@@ -15,6 +16,7 @@ import {
   theme,
   themeId,
   themes,
+  togglePanel,
   undo,
   version,
 } from '../store';
@@ -45,6 +47,15 @@ export function TopBar() {
       </button>
       {current && (
         <>
+          <button
+            class={`icon panel-toggle ${panels.value.left ? 'active' : ''}`}
+            title="Show or hide the pages & sections panel (⌘[)"
+            aria-label="Pages and sections panel"
+            aria-pressed={panels.value.left}
+            onClick={() => togglePanel('left')}
+          >
+            ◧
+          </button>
           <nav class="page-tabs" aria-label="Pages">
             {current.pages.map((item) => (
               <button
@@ -83,6 +94,15 @@ export function TopBar() {
             }}
           >
             HTML5 view
+          </button>
+          <button
+            class={`icon panel-toggle ${panels.value.right ? 'active' : ''}`}
+            title="Show or hide the properties & AI panel (⌘])"
+            aria-label="Properties and AI panel"
+            aria-pressed={panels.value.right}
+            onClick={() => togglePanel('right')}
+          >
+            ◨
           </button>
           <button class="icon" title="Undo (⌘Z)" aria-label="Undo" onClick={() => void undo()}>
             ↶

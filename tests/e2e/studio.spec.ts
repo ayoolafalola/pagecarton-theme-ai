@@ -269,3 +269,22 @@ test('adds a new page', async ({ page }) => {
   await expect(tabs.getByRole('button', { name: 'Our Story' })).toBeVisible();
   await expect(rail.getByRole('heading', { name: 'Our Story' })).toBeVisible();
 });
+
+test('adds testimonials and edits an item in the inspector', async ({ page }) => {
+  await openNewTheme(page, 'Items Shop');
+  await page.getByRole('button', { name: '+ Add section' }).click();
+  const dialog = page.getByRole('dialog', { name: /Add a section/ });
+  await page.keyboard.type('testimonials');
+  await dialog.getByRole('option', { name: /Testimonials/ }).click();
+  await dialog.getByRole('button', { name: 'Add testimonials' }).click();
+  await expect(dialog).toBeHidden();
+
+  const section = canvas(page).locator('[data-pc-type="collection"]', { hasText: 'What our customers say' });
+  await expect(section.getByRole('img', { name: 'Rated 5 out of 5' }).first()).toBeVisible();
+  await expect(section.getByRole('button', { name: 'Next slide' })).toBeVisible();
+
+  const items = page.getByRole('group', { name: 'Items' });
+  await items.getByRole('button', { name: 'Amaka Obi' }).click();
+  await items.getByLabel('Name').fill('Playwright Reviewer');
+  await expect(section).toContainText('Playwright Reviewer');
+});
